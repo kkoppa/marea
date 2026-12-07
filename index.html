@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- Solo se permite cargar cosas propias y hablar con GitHub: protege el token -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com https://gist.githubusercontent.com">
+  <title>Marea</title>
+  <meta name="theme-color" content="#0b5c73">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main></main>
+  <nav>
+    <button data-view="hoy"><span>☀️</span>Hoy</button>
+    <button data-view="rutina"><span>💪</span>Rutina</button>
+    <button data-view="progreso"><span>📈</span>Progreso</button>
+    <button data-view="planes"><span>🗺️</span>Planes</button>
+    <button data-view="ajustes"><span>⚙️</span>Ajustes</button>
+  </nav>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
