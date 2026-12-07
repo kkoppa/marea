@@ -6,20 +6,24 @@
   <!-- Solo se permite cargar cosas propias y hablar con GitHub: protege el token -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.github.com https://gist.githubusercontent.com">
   <title>Marea</title>
-  <meta name="theme-color" content="#0b5c73">
+  <meta name="theme-color" content="#f2f6f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#06151c" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <main></main>
-  <nav>
-    <button data-view="hoy"><span>☀️</span>Hoy</button>
-    <button data-view="rutina"><span>💪</span>Rutina</button>
-    <button data-view="progreso"><span>📈</span>Progreso</button>
-    <button data-view="planes"><span>🗺️</span>Planes</button>
-    <button data-view="ajustes"><span>⚙️</span>Ajustes</button>
+  <nav aria-label="Secciones">
+    <span class="brand">Marea</span>
+    <button data-view="hoy" data-icon="sun">Hoy</button>
+    <button data-view="rutina" data-icon="dumbbell">Rutina</button>
+    <button data-view="comida" data-icon="utensils">Comida</button>
+    <button data-view="progreso" data-icon="chart">Progreso</button>
+    <button data-view="planes" data-icon="map">Planes</button>
+    <button data-view="ajustes" data-icon="settings" class="wideonly">Ajustes</button>
   </nav>
+  <dialog id="sheet"></dialog>
   <script type="module" src="app.js"></script>
 </body>
 </html>

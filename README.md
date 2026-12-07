@@ -1,6 +1,6 @@
-# 🌊 Marea
+# Marea
 
-Tu app de hábitos: entreno, pasos, desayuno, dulces, peso y rutas. Gratis (0 €), funciona sin conexión y sirve en el móvil y en el PC con los mismos datos.
+Tu app de hábitos: entreno, pasos, comidas, dulces, peso y rutas. Gratis (0 €), funciona sin conexión y sirve en el móvil y en el PC con los mismos datos.
 
 Sigue los pasos **en orden**. Son unos 15 minutos, una sola vez.
 
@@ -11,7 +11,7 @@ Primero la app tiene que estar en GitHub. Puedes pedirle a tu asistente de IA: *
 1. Entra en <https://github.com/new>.
 2. En **Repository name** escribe `marea`, deja **Public** (con la cuenta gratuita, Pages lo necesita) y pulsa **Create repository**.
 3. Pulsa el enlace **uploading an existing file**.
-4. Arrastra desde la carpeta de Marea: `index.html`, `styles.css`, `app.js`, `logic.js`, `store.js`, `sw.js`, `manifest.webmanifest`, `README.md` y la carpeta `icons`.
+4. Arrastra desde la carpeta de Marea: `index.html`, `styles.css`, `app.js`, `logic.js`, `store.js`, `ui-icons.js`, `exercises.js`, `food.js`, `sw.js`, `manifest.webmanifest`, `README.md` y la carpeta `icons`.
 5. Pulsa **Commit changes**.
 
 Después, activa Pages:
@@ -50,9 +50,9 @@ Los datos se guardan en cada dispositivo. Para que sean los mismos, la app usa u
 
 Desde entonces sincroniza sola al abrir y al guardar. También tienes el botón **Sincronizar**.
 
-⚠️ No pegues el token en ningún otro sitio (ni en un chat con una IA). Si se te escapa, bórralo en <https://github.com/settings/tokens> y crea otro.
+**Importante:** no pegues el token en ningún otro sitio (ni en un chat con una IA). Si se te escapa, bórralo en <https://github.com/settings/tokens> y crea otro.
 
-ℹ️ Un Gist «secreto» no está cifrado: quien tuviera su enlace exacto podría leerlo. No compartas ese enlace.
+Ten en cuenta que un Gist «secreto» no está cifrado: quien tuviera su enlace exacto podría leerlo. No compartas ese enlace.
 
 ## 4. Alarma de las 22:30
 
@@ -63,9 +63,16 @@ La app no manda avisos. Pon una alarma que sí lo haga:
 
 Rellenar el día son menos de 30 segundos: entreno, pasos, desayuno, dulces (y el peso los lunes).
 
+## Qué hay en la app
+
+- **Hoy:** entreno, pasos, las cuatro comidas, hábitos, peso y nota.
+- **Rutina:** calentamiento guiado y circuito paso a paso. Toca un ejercicio para ver cómo se hace, errores comunes y variantes. Ten siempre el inhalador a mano.
+- **Comida:** 5 opciones para cada comida (puedes planear hasta 6 días por delante) y la lista de la compra.
+- **Progreso** y **Planes:** tus gráficas, el historial y las rutas. En el móvil, **Ajustes** es la rueda de arriba en «Hoy».
+
 ## Cosas útiles
 
-- **Cambiar un día pasado:** flechas ‹ › en «Hoy», o **Progreso** → **Historial**. Ahí puedes añadir el peso cualquier día.
+- **Cambiar un día pasado:** toca el día en la tira de la semana de «Hoy», o ve a **Progreso** → **Historial**. Ahí puedes añadir el peso cualquier día.
 - **Copia de seguridad:** **Ajustes** → **Exportar datos** guarda un archivo. **Importar datos** lo recupera (si hay algo repetido, gana lo más reciente).
 - **Sin sincronización activada**, borrar los datos de Chrome borra los de Marea: exporta de vez en cuando.
 
@@ -75,7 +82,10 @@ Pídeselo a una IA enseñándole estos archivos:
 
 | Archivo | Qué contiene |
 |---|---|
-| `app.js` | Las pantallas y los ejercicios |
+| `app.js` | Las pantallas |
+| `exercises.js` | Ejercicios, explicaciones, dibujos y calentamiento |
+| `food.js` | Menú y lista de la compra |
+| `ui-icons.js` | Iconos |
 | `logic.js` | Objetivo de pasos y progresión de la rutina |
 | `store.js` | Guardado, sincronización y rutas iniciales |
 | `styles.css` | Colores y diseño |

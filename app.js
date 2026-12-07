@@ -1,106 +1,169 @@
 // Pantallas de Marea. Cada pantalla es una función que pinta dentro de <main>.
 import { iso, toDate, addDays, isMonday, monday, stepGoal, routinePlan } from './logic.js';
 import * as store from './store.js';
+import { icon } from './ui-icons.js';
+import { EXERCISES, WARMUP } from './exercises.js';
+import { MEALS, RULES, MEASURES, SHOPPING } from './food.js';
 
 const main = document.querySelector('main');
+const sheet = document.getElementById('sheet');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const fmt = (s, opts = { day: 'numeric', month: 'short' }) => toDate(s).toLocaleDateString('es-ES', opts);
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const num = (n) => Math.round(n).toLocaleString('es-ES', { useGrouping: 'always' });
 const dec = (n) => (Math.round(n * 10) / 10).toLocaleString('es-ES');
 const isActive = (d) => ['casa', 'piscina', 'ruta'].includes(d.training);
+const dayData = (date) => store.get('day:' + date) || {};
+const mealOption = (meal, id) => meal.options.find((o) => o[0] === id);
 
 let view = 'hoy';
-let day = iso(); // día que se está viendo en "Hoy"
+let day = iso(); // día que se ve en "Hoy"
+let foodDay = iso(); // día que se ve en "Comida"
+let foodTab = 'menu';
 let session = null; // rutina en marcha
 let syncText = '';
 
 function show(name) {
   view = name;
-  document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.view === name));
+  sheet.close();
+  document.querySelectorAll('nav button').forEach((b) => {
+    b.classList.toggle('on', b.dataset.view === name);
+    b.setAttribute('aria-current', b.dataset.view === name ? 'page' : 'false');
+  });
   render();
+  main.classList.remove('enter');
+  void main.offsetWidth; // reinicia la animación de entrada
+  main.classList.add('enter');
   window.scrollTo(0, 0);
 }
 
 function render() {
-  ({ hoy: renderToday, rutina: renderRoutine, progreso: renderProgress, planes: renderPlans, ajustes: renderSettings })[view]();
+  ({ hoy: renderToday, rutina: renderRoutine, comida: renderFood, progreso: renderProgress, planes: renderPlans, ajustes: renderSettings })[view]();
+}
+
+// ---------------- Piezas comunes ----------------
+const title = (text, sub, extra = '') =>
+  `<header class="top"><div><p class="eyebrow">${sub}</p><h1>${text}</h1></div>${extra}</header>`;
+const heading = (ic, text, aside = '') =>
+  `<div class="head"><span class="badge">${icon(ic)}</span><h2>${text}</h2>${aside ? `<small>${aside}</small>` : ''}</div>`;
+const empty = (ic, text) => `<div class="empty">${icon(ic)}<p>${text}</p></div>`;
+const dateNav = (kind, date, max) => `
+  <div class="datenav">
+    <button class="iconbtn" data-nav="${kind}" data-step="-1" aria-label="Día anterior">${icon('left')}</button>
+    <span>${cap(fmt(date, { weekday: 'long', day: 'numeric', month: 'long' }))}</span>
+    <button class="iconbtn" data-nav="${kind}" data-step="1" aria-label="Día siguiente" ${date >= max ? 'disabled' : ''}>${icon('right')}</button>
+  </div>`;
+const ring = (pct, inner, id = '') =>
+  `<div class="ring" ${id ? `id="${id}"` : ''}><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9"/><circle class="value" cx="18" cy="18" r="15.9" stroke-dasharray="${Math.max(0, Math.min(100, pct))} 100"/></svg><div>${inner}</div></div>`;
+
+function openSheet(heading, body) {
+  sheet.innerHTML = `<div class="sheethead"><h2>${heading}</h2><button class="iconbtn" data-close aria-label="Cerrar">${icon('x')}</button></div>${body}`;
+  sheet.showModal();
+  sheet.scrollTop = 0;
 }
 
 // ---------------- HOY ----------------
-const choice = (field, options, value) =>
-  `<div class="choices n${options.length}">${options
+const TRAININGS = [['casa', 'home', 'Casa'], ['piscina', 'waves', 'Piscina'], ['ruta', 'map', 'Ruta'], ['descanso', 'moon', 'Descanso']];
+
+const segmented = (field, options, value) =>
+  `<div class="segmented">${options
     .map(([v, label]) => `<button data-set="${field}" data-value='${JSON.stringify(v)}' class="${value === v ? 'on' : ''}" aria-pressed="${value === v}">${label}</button>`)
     .join('')}</div>`;
 
+const stepsRing = (steps) => {
+  const pct = ((steps || 0) / stepGoal(day)) * 100;
+  return ring(pct, pct >= 100 ? icon('check') : `<b>${Math.round(pct)}%</b>`, 'stepsring');
+};
+
+function weekStrip(week) {
+  const today = iso();
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = addDays(week, i);
+    const done = isActive(dayData(date));
+    return `<button data-open="${date}" class="${done ? 'done' : ''} ${date === day ? 'on' : ''}" ${date > today ? 'disabled' : ''}
+      aria-label="${fmt(date, { weekday: 'long', day: 'numeric' })}${done ? ', activo' : ''}">
+      <small>${'LMXJVSD'[i]}</small><span>${done ? icon('check') : toDate(date).getDate()}</span></button>`;
+  }).join('');
+}
+
 function renderToday() {
   const today = iso();
-  const d = store.get('day:' + day) || {};
-  const goal = stepGoal(day);
-  const pct = Math.min(100, ((d.steps || 0) / goal) * 100);
-  const showWeight = isMonday(day) || day !== today || d.weight;
+  const d = dayData(day);
   const week = monday(day);
   const active = store.list('day').filter((x) => x.date >= week && x.date <= addDays(week, 6) && isActive(x)).length;
+  const showWeight = isMonday(day) || day !== today || d.weight;
 
   main.innerHTML = `
-    <header class="date">
-      <button data-day="-1" aria-label="Día anterior">‹</button>
-      <div><h1>${day === today ? 'Hoy' : fmt(day, { weekday: 'long' })}</h1>
-        <p>${fmt(day, { weekday: day === today ? 'long' : undefined, day: 'numeric', month: 'long' })}</p></div>
-      <button data-day="1" aria-label="Día siguiente" ${day >= today ? 'disabled' : ''}>›</button>
-    </header>
-    <p class="week">${active} de 7 días activos ${week === monday(today) ? 'esta semana' : 'esa semana'}</p>
+    ${title(day === today ? 'Hoy' : cap(fmt(day, { weekday: 'long' })), cap(fmt(day, { weekday: 'long', day: 'numeric', month: 'long' })),
+      `<button class="iconbtn settingsbtn" data-view="ajustes" aria-label="Ajustes">${icon('settings')}</button>`)}
 
-    <section>
-      <h2>Entreno</h2>
-      ${choice('training', [['casa', '🏠 Casa'], ['piscina', '🏊 Piscina'], ['ruta', '🥾 Ruta'], ['descanso', '😌 Descanso']], d.training)}
-      ${day === today ? '<button class="link" data-view="rutina">Empezar la rutina de casa →</button>' : ''}
+    <section class="hero">
+      <div class="herotop">
+        <button class="iconbtn" data-nav="hoy" data-step="-7" aria-label="Semana anterior">${icon('left')}</button>
+        <p><b>${active} de 7</b> días activos ${week === monday(today) ? 'esta semana' : 'la semana del ' + fmt(week)}</p>
+        <button class="iconbtn" data-nav="hoy" data-step="7" aria-label="Semana siguiente" ${week >= monday(today) ? 'disabled' : ''}>${icon('right')}</button>
+      </div>
+      <div class="strip">${weekStrip(week)}</div>
     </section>
 
-    <section>
-      <h2><label for="steps">Pasos</label> <small>objetivo ${num(goal)}</small></h2>
-      <input id="steps" data-field="steps" type="number" inputmode="numeric" min="0" placeholder="Mira el reloj" value="${esc(d.steps)}">
-      <div class="bar"><i style="width:${pct}%"></i></div>
-    </section>
+    <div class="grid">
+      <section>
+        ${heading('dumbbell', 'Entreno')}
+        <div class="tiles">${TRAININGS.map(([v, ic, label]) =>
+          `<button data-set="training" data-value='"${v}"' class="${d.training === v ? 'on' : ''}" aria-pressed="${d.training === v}">${icon(ic)}<span>${label}</span></button>`).join('')}</div>
+        ${day === today ? `<button class="link" data-view="rutina">Ir a la rutina de casa ${icon('right')}</button>` : ''}
+      </section>
 
-    <section>
-      <h2>Desayuno de casa <small>bocadillo o batido</small></h2>
-      ${choice('breakfast', [[true, 'Sí'], [false, 'No']], d.breakfast)}
-      <h2>Dulces</h2>
-      ${choice('sweets', [[0, '0'], [1, '1'], [2, '2+']], d.sweets)}
-    </section>
+      <section>
+        ${heading('steps', '<label for="steps">Pasos</label>', 'Objetivo ' + num(stepGoal(day)))}
+        <div class="stepsrow">${stepsRing(d.steps)}
+          <input id="steps" data-field="steps" type="number" inputmode="numeric" min="0" placeholder="Mira el reloj" value="${esc(d.steps)}"></div>
+      </section>
 
-    ${showWeight ? `<section>
-      <h2><label for="weight">Peso</label> <small>kg</small></h2>
-      <input id="weight" data-field="weight" type="number" inputmode="decimal" step="0.1" min="0" value="${esc(d.weight)}">
-    </section>` : ''}
+      <section>
+        ${heading('utensils', 'Comidas')}
+        <ul class="rows">${MEALS.map((m) => {
+          const o = mealOption(m, d[m.id]);
+          return `<li><button class="row" data-meal="${m.id}" data-date="${day}">
+            <span class="badge soft">${icon(m.icon)}</span>
+            <span class="grow"><small>${m.name}</small><span class="${o ? '' : 'muted'}">${o ? o[1] : 'Elegir'}</span></span>
+            ${icon('right')}</button></li>`;
+        }).join('')}</ul>
+      </section>
 
-    <section>
-      <h2><label for="note">Nota</label> <small>opcional</small></h2>
-      <input id="note" data-field="note" type="text" maxlength="200" value="${esc(d.note)}">
-    </section>
-    <p class="hint">Se guarda solo.</p>`;
+      <section>
+        ${heading('check', 'Hábitos')}
+        <h3>Desayuno de casa <small>en lugar de bollería</small></h3>
+        ${segmented('breakfast', [[true, 'Sí'], [false, 'No']], d.breakfast)}
+        <h3>Dulces</h3>
+        ${segmented('sweets', [[0, '0'], [1, '1'], [2, '2 o más']], d.sweets)}
+      </section>
+
+      ${showWeight ? `<section>
+        ${heading('weight', '<label for="weight">Peso</label>', 'kg')}
+        <input id="weight" data-field="weight" type="number" inputmode="decimal" step="0.1" min="0" placeholder="Sin apuntar" value="${esc(d.weight)}">
+      </section>` : ''}
+
+      <section>
+        ${heading('info', '<label for="note">Nota</label>', 'Opcional')}
+        <input id="note" data-field="note" type="text" maxlength="200" placeholder="Cómo ha ido" value="${esc(d.note)}">
+      </section>
+    </div>
+    <p class="hint">Todo se guarda solo.</p>`;
 }
-
-const saveDay = (changes) => store.put('day:' + day, { date: day, ...changes });
 
 // ---------------- RUTINA ----------------
-const exercises = (p) => [
-  ['Sentadilla a la silla', `${p.reps} reps`],
-  ['Flexiones con las manos en la mesa', `${p.reps} reps`],
-  ['Puente de glúteo', `${p.reps} reps`],
-  ['Remo con la mochila', `${p.reps} reps`],
-  ['Plancha', `${p.plank} s`],
-  ['Zancadas estáticas', `${p.reps} por pierna`],
-];
-
-let timer = null; // { end, label }
+let timer = null; // { end, total, onEnd }
 let audio = null;
+let wakeLock = null;
 
-function startTimer(seconds, label) {
+function startTimer(seconds, onEnd) {
   audio ||= new AudioContext();
   audio.resume();
-  timer = { end: Date.now() + seconds * 1000, label };
-  render();
+  timer = { end: Date.now() + seconds * 1000, total: seconds, onEnd };
 }
+const secondsLeft = () => Math.max(0, Math.ceil((timer.end - Date.now()) / 1000));
+const countdown = () => ring((secondsLeft() / timer.total) * 100, `<b>${secondsLeft()}</b><small>segundos</small>`, 'clock');
 
 function beep() {
   navigator.vibrate?.([200, 100, 200]);
@@ -112,95 +175,292 @@ function beep() {
   o.stop(audio.currentTime + 0.4);
 }
 
-const secondsLeft = () => Math.max(0, Math.ceil((timer.end - Date.now()) / 1000));
-
 setInterval(() => {
   if (!timer) return;
   const el = document.getElementById('clock');
-  if (el) el.textContent = secondsLeft();
-  if (secondsLeft() === 0) {
-    beep();
-    timer = null;
-    if (view === 'rutina') render();
+  if (el) {
+    el.querySelector('b').textContent = secondsLeft();
+    el.querySelector('.value').setAttribute('stroke-dasharray', `${(secondsLeft() / timer.total) * 100} 100`);
   }
+  if (secondsLeft() > 0) return;
+  const { onEnd } = timer;
+  timer = null;
+  beep();
+  onEnd?.();
+  if (view === 'rutina') render();
 }, 250);
+
+// Mantiene la pantalla encendida mientras entrenas (si el dispositivo lo permite).
+const keepAwake = async () => { try { wakeLock = await navigator.wakeLock?.request('screen'); } catch { /* da igual */ } };
+function endSession() {
+  session = null;
+  timer = null;
+  wakeLock?.release();
+  wakeLock = null;
+}
+
+function warmupStep(i) {
+  if (i >= WARMUP.length) { session.phase = 'work'; timer = null; return; }
+  session.phase = 'warmup';
+  session.step = i;
+  startTimer(WARMUP[i].seconds, () => warmupStep(i + 1));
+}
+
+function nextExercise() {
+  timer = null;
+  session.plankDone = false;
+  if (++session.ex < EXERCISES.length) return;
+  session.ex = 0;
+  if (++session.round > session.plan.rounds) { session.phase = 'done'; return; }
+  session.phase = 'rest';
+  startTimer(60, () => { session.phase = 'work'; });
+}
+
+const progressBar = (pct) => `<div class="bar"><i style="width:${pct}%"></i></div>`;
+const cancelButton = '<button class="link muted" data-act="cancel">Salir de la rutina</button>';
+const breathingAlert = `<div class="alert">${icon('alert')}<p>Para si notas pitos, opresión en el pecho, tos que no cede o falta de aire. Usa tu inhalador como te haya indicado tu médico. Si no mejora, llama al <b>112</b>.</p></div>`;
 
 function renderRoutine() {
   const plan = session?.plan || routinePlan(store.list('workout'));
-  const head = `<h1>Rutina de casa</h1><p class="week">${plan.rounds} vueltas · ${plan.reps} reps · plancha ${plan.plank} s</p>`;
-  const warning = '<p class="notice">Calienta 5–10 min y ten el inhalador a mano.</p>';
+  main.innerHTML = ({
+    check: routineCheck, warmup: routineWarmup, work: routineWork, rest: routineRest, done: routineDone,
+  }[session?.phase] || routineOverview)(plan);
+}
 
-  if (!session) {
-    main.innerHTML = `${head}${warning}
-      <section><ul class="ex">${exercises(plan).map(([n, r]) => `<li><span>${n}</span><b>${r}</b></li>`).join('')}</ul></section>
-      <button class="primary" data-act="start">Empezar</button>
-      <p class="hint">Material: silla, mesa, mochila y esterilla. 60 s de descanso entre vueltas.</p>`;
-  } else if (session.round > plan.rounds) {
-    main.innerHTML = `${head}
-      <section><h2>¡Hecho! ¿Completaste todas las repeticiones?</h2>
-        <button class="primary" data-act="finish" data-complete="1">Sí, todas</button>
-        <button class="secondary" data-act="finish" data-complete="">No todas</button>
-        <p class="hint">Las dos cuentan como entreno. Tras 2 sesiones completas seguidas, sube un poco.</p></section>`;
-  } else if (timer?.label === 'Descanso') {
-    main.innerHTML = `${head}
-      <section class="center"><h2>Descanso</h2><div id="clock">${secondsLeft()}</div>
-        <button class="secondary" data-act="skip">Saltar</button></section>`;
-  } else {
-    main.innerHTML = `${head}
-      <section><h2>Vuelta ${session.round} de ${plan.rounds}</h2>
-        <ul class="ex">${exercises(plan).map(([n, r], i) => `<li><label><input type="checkbox" data-check="${i}" ${session.checked[i] ? 'checked' : ''}><span>${n}</span><b>${r}</b></label></li>`).join('')}</ul>
-        ${timer ? `<div class="center"><div id="clock">${secondsLeft()}</div><button class="secondary" data-act="skip">Parar</button></div>`
-          : `<button class="secondary" data-act="plank">⏱ Cronometrar plancha (${plan.plank} s)</button>`}
-      </section>
-      <button class="primary" data-act="round">${session.round === plan.rounds ? 'Terminar' : 'Vuelta hecha'}</button>
-      <button class="link" data-act="cancel">Cancelar rutina</button>`;
+function routineOverview(plan) {
+  const done = store.list('workout');
+  const thisWeek = done.filter((w) => w.date >= monday(iso())).length;
+  return `
+    ${title('Rutina de casa', `Nivel ${plan.level} de 8`)}
+    <section class="hero">
+      <div class="stats">
+        <div><b>${plan.rounds}</b><small>vueltas</small></div>
+        <div><b>${plan.reps}</b><small>reps</small></div>
+        <div><b>${plan.plank} s</b><small>plancha</small></div>
+        <div><b>${plan.kg} kg</b><small>mochila</small></div>
+      </div>
+      <button class="primary onhero" data-act="start">${icon('play')} Empezar</button>
+      <p>${thisWeek} de 3 sesiones esta semana · unos 25 min con calentamiento</p>
+    </section>
+
+    <div class="alert">${icon('wind')}<p><b>Ten el inhalador a mano.</b> Antes del circuito hay un calentamiento guiado de unos 6 minutos.</p></div>
+
+    <h2 class="section-title">Circuito</h2>
+    <ul class="grid cards">${EXERCISES.map((e) => `<li><button class="exercise" data-ex="${e.id}">
+      ${e.art}
+      <span><b>${e.name}</b><small>${e.muscles}</small>
+      <span class="chips"><i>${plan.rounds} × ${e.target(plan)}</i><i>${e.load(plan)}</i></span></span>
+    </button></li>`).join('')}</ul>
+    ${done.length ? '' : '<p class="hint">Toca un ejercicio para ver cómo se hace antes de empezar.</p>'}
+    <p class="hint">60 s de descanso entre vueltas. Tras 2 sesiones seguidas completando todo, sube de nivel solo. Los pesos son orientativos: si no puedes hacerlo bien, quita botellas.</p>`;
+}
+
+function showExercise(id) {
+  const e = EXERCISES.find((x) => x.id === id);
+  const plan = session?.plan || routinePlan(store.list('workout'));
+  const list = (items) => items.map((x) => `<li>${x}</li>`).join('');
+  openSheet(e.name, `
+    ${e.art}
+    <div class="chips"><i>${plan.rounds} series</i><i>${e.target(plan)}</i><i>${e.load(plan)}</i></div>
+    <p class="muted">${e.muscles}</p>
+    <h3>Paso a paso</h3><ol>${list(e.steps)}</ol>
+    <h3>Errores comunes</h3><ul class="bullets">${list(e.mistakes)}</ul>
+    <h3>Respiración</h3><p>${e.breath}</p>
+    <h3>Más fácil</h3><p>${e.easier}</p>
+    <h3>Más difícil</h3><p>${e.harder}</p>`);
+}
+
+function routineCheck() {
+  return `
+    ${title('Antes de empezar', 'Rutina de casa')}
+    <section>
+      ${heading('wind', 'Respiración')}
+      <label class="check"><input type="checkbox" id="inhaler"><span>Tengo el inhalador a mano</span></label>
+      <label class="check"><input type="checkbox" id="space"><span>Tengo agua, espacio, silla, mesa y mochila</span></label>
+    </section>
+    ${breathingAlert}
+    <button class="primary" data-act="warmup" id="gowarmup" disabled>${icon('play')} Empezar calentamiento</button>
+    ${cancelButton}`;
+}
+
+function routineWarmup() {
+  const w = WARMUP[session.step];
+  const next = WARMUP[session.step + 1];
+  return `
+    ${title('Calentamiento', `Paso ${session.step + 1} de ${WARMUP.length}`)}
+    ${progressBar((session.step / WARMUP.length) * 100)}
+    <section class="center player">
+      <h2>${w.name}</h2><p>${w.text}</p>
+      ${countdown()}
+      <p class="muted">${next ? 'Después: ' + next.name : 'Después: el circuito'}</p>
+    </section>
+    <button class="primary" data-act="nextwarmup">${next ? 'Siguiente' : 'Ir al circuito'}</button>
+    <button class="link" data-act="skipwarmup">Ya he calentado</button>
+    ${cancelButton}`;
+}
+
+function routineWork(plan) {
+  const e = EXERCISES[session.ex];
+  const total = plan.rounds * EXERCISES.length;
+  const step = (session.round - 1) * EXERCISES.length + session.ex;
+  let action = `<button class="primary" data-act="next">${icon('check')} Hecho</button>`;
+  if (e.timed && !session.plankDone) {
+    action = timer
+      ? `<button class="secondary" data-act="stopplank">Parar</button>`
+      : `<button class="primary" data-act="plank">${icon('timer')} Iniciar ${plan.plank} segundos</button>
+         <button class="link" data-act="next">Saltar cronómetro</button>`;
   }
+  return `
+    ${title(e.name, `Vuelta ${session.round} de ${plan.rounds} · ejercicio ${session.ex + 1} de ${EXERCISES.length}`)}
+    ${progressBar((step / total) * 100)}
+    <section class="center player">
+      ${e.timed && timer ? countdown() : e.art}
+      <p class="target">${e.target(plan)}</p>
+      <p class="muted">${e.load(plan)}</p>
+      <p>${e.breath}</p>
+      <button class="link" data-ex="${e.id}">${icon('info')} Cómo se hace</button>
+    </section>
+    ${action}
+    ${cancelButton}`;
+}
+
+function routineRest(plan) {
+  return `
+    ${title('Descanso', `Vuelta ${session.round} de ${plan.rounds} a continuación`)}
+    ${progressBar(((session.round - 1) / plan.rounds) * 100)}
+    <section class="center player">
+      ${countdown()}
+      <p>Respira tranquilo y bebe agua.</p>
+    </section>
+    <button class="primary" data-act="skiprest">Seguir ya</button>
+    ${cancelButton}`;
+}
+
+function routineDone() {
+  return `
+    ${title('Hecho', 'Rutina terminada')}
+    <section class="center player">
+      <span class="trophy">${icon('check')}</span>
+      <h2>¿Has completado todas las repeticiones?</h2>
+      <p class="muted">Las dos respuestas cuentan como entreno.</p>
+    </section>
+    <button class="primary" data-act="finish" data-complete="1">Sí, todas</button>
+    <button class="secondary" data-act="finish" data-complete="">No todas</button>`;
 }
 
 const routineActions = {
-  start() { session = { plan: routinePlan(store.list('workout')), round: 1, checked: [] }; },
-  plank() { startTimer(session.plan.plank, 'Plancha'); },
-  skip() { timer = null; },
-  round() {
-    timer = null;
-    session.round++;
-    session.checked = [];
-    if (session.round <= session.plan.rounds) startTimer(60, 'Descanso');
-  },
-  cancel() { session = null; timer = null; },
+  start() { session = { plan: routinePlan(store.list('workout')), phase: 'check', round: 1, ex: 0 }; },
+  warmup() { keepAwake(); warmupStep(0); },
+  nextwarmup() { warmupStep(session.step + 1); },
+  skipwarmup() { warmupStep(WARMUP.length); },
+  plank() { startTimer(session.plan.plank, () => { session.plankDone = true; }); },
+  stopplank() { timer = null; },
+  next() { nextExercise(); },
+  skiprest() { timer = null; session.phase = 'work'; },
+  cancel() { if (session.phase === 'check' || confirm('¿Salir? Esta sesión no se guardará.')) endSession(); },
   finish(el) {
     const now = new Date();
     const date = iso(now);
-    store.put('workout:' + now.toISOString(), { at: now.toISOString(), date, complete: !!el.dataset.complete, ...session.plan });
+    const { rounds, reps, plank, kg } = session.plan;
+    store.put('workout:' + now.toISOString(), { at: now.toISOString(), date, complete: !!el.dataset.complete, rounds, reps, plank, kg });
     store.put('day:' + date, { date, training: 'casa' });
-    session = null;
+    endSession();
     day = date;
     show('hoy');
   },
 };
 
+// ---------------- COMIDA ----------------
+function renderFood() {
+  const tabs = `<div class="segmented tabs">${[['menu', 'Menú'], ['shop', 'Lista de la compra']]
+    .map(([v, label]) => `<button data-tab="${v}" class="${foodTab === v ? 'on' : ''}" aria-pressed="${foodTab === v}">${label}</button>`).join('')}</div>`;
+  main.innerHTML = title('Comida', 'Sin contar calorías') + tabs + (foodTab === 'menu' ? menuTab() : shopTab());
+}
+
+function menuTab() {
+  const d = dayData(foodDay);
+  const week = monday(foodDay);
+  const tags = [];
+  for (let i = 0; i < 7; i++) {
+    const data = dayData(addDays(week, i));
+    for (const m of MEALS) tags.push(mealOption(m, data[m.id])?.[2]);
+  }
+  const counter = (tag, label) => {
+    const n = tags.filter((t) => t === tag).length;
+    return `<div><b>${n} de 2</b><small>${label}</small>${progressBar(Math.min(100, n * 50))}</div>`;
+  };
+  return `
+    ${dateNav('comida', foodDay, addDays(iso(), 6))}
+    <div class="grid">${MEALS.map((m) => {
+      const o = mealOption(m, d[m.id]);
+      return `<section class="meal">
+        ${heading(m.icon, m.name)}
+        <p class="${o ? 'chosen' : 'muted'}">${o ? o[1] : 'Aún sin elegir'}</p>
+        <small>${m.hint}</small>
+        <button class="${o ? 'secondary' : 'primary'}" data-meal="${m.id}" data-date="${foodDay}">${o ? icon('refresh') + ' Cambiar' : icon('plus') + ' Elegir entre 5'}</button>
+      </section>`;
+    }).join('')}</div>
+    <div class="grid">
+      <section>
+        ${heading('chart', 'Esa semana')}
+        <div class="counters">${counter('legumbre', 'legumbres')}${counter('pescado', 'pescado')}</div>
+      </section>
+      <section>
+        ${heading('info', 'Medidas a ojo')}
+        <dl>${MEASURES.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
+      </section>
+    </div>
+    <section>${heading('check', 'Reglas sencillas')}<ul class="bullets">${RULES.map((r) => `<li>${r}</li>`).join('')}</ul></section>`;
+}
+
+function pickMeal(mealId, date) {
+  const m = MEALS.find((x) => x.id === mealId);
+  const chosen = dayData(date)[mealId];
+  openSheet(`${m.name} · ${fmt(date)}`, `
+    <p class="muted">${m.hint}</p>
+    <ul class="rows">${m.options.map(([id, text]) => `<li><button class="option ${chosen === id ? 'on' : ''}" aria-pressed="${chosen === id}"
+      data-pick="${id}" data-slot="${mealId}" data-date="${date}"><span class="grow">${text}</span>${chosen === id ? icon('check') : ''}</button></li>`).join('')}</ul>
+    ${chosen ? `<button class="link muted" data-pick="" data-slot="${mealId}" data-date="${date}">Quitar elección</button>` : ''}`);
+}
+
+const shopId = (item) => 'shop:' + item.normalize('NFD').replace(/[^a-zA-Z ]/g, '').trim().replace(/ +/g, '-').toLowerCase();
+
+function shopTab() {
+  const items = SHOPPING.flatMap((g) => g[1]);
+  const checked = items.filter((i) => store.get(shopId(i))?.checked).length;
+  return `
+    <p class="summary">${icon('cart')} ${checked} de ${items.length} marcados</p>
+    <div class="grid">${SHOPPING.map(([group, list]) => `<section><h2>${group}</h2>${list.map((item) =>
+      `<label class="check"><input type="checkbox" data-shop="${shopId(item)}" ${store.get(shopId(item))?.checked ? 'checked' : ''}><span>${item}</span></label>`).join('')}</section>`).join('')}</div>
+    ${checked ? '<button class="secondary" data-act="clearshop">Desmarcar todo</button>' : ''}`;
+}
+
 // ---------------- PROGRESO ----------------
-// Gráfica de líneas sencilla en SVG. points: [{label, value}]
-function chart(points, format) {
-  if (!points.length) return '<p class="hint">Aún no hay datos. Aparecerán según vayas apuntando.</p>';
+// Gráfica de líneas en SVG. points: [{label, value}]
+function chart(points, format, emptyText) {
+  if (!points.length) return empty('chart', emptyText);
   const values = points.map((p) => p.value);
   let min = Math.min(...values), max = Math.max(...values);
   if (min === max) { min -= 1; max += 1; }
-  const W = 320, H = 130, pad = 14;
+  const W = 320, H = 130, pad = 10;
   const x = (i) => (points.length === 1 ? W / 2 : pad + (i * (W - 2 * pad)) / (points.length - 1));
   const y = (v) => H - pad - ((v - min) / (max - min)) * (H - 2 * pad);
-  const last = points.at(-1);
+  const line = points.map((p, i) => `${x(i)},${y(p.value)}`).join(' ');
+  const first = points[0], last = points.at(-1);
   return `
     <p class="big">${format(last.value)}</p>
-    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="De ${format(points[0].value)} a ${format(last.value)}">
-      <polyline points="${points.map((p, i) => `${x(i)},${y(p.value)}`).join(' ')}"/>
-      ${points.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.value)}" r="4"><title>${p.label}: ${format(p.value)}</title></circle>`).join('')}
+    <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="De ${format(first.value)} a ${format(last.value)}">
+      <path class="gridline" d="M0 ${pad}H${W}M0 ${H / 2}H${W}M0 ${H - pad}H${W}"/>
+      ${points.length > 1 ? `<polygon points="${x(0)},${H} ${line} ${x(points.length - 1)},${H}"/>` : ''}
+      <polyline points="${line}"/>
+      ${points.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.value)}" r="3.5"><title>${p.label}: ${format(p.value)}</title></circle>`).join('')}
     </svg>
-    <p class="axis"><span>${points[0].label}</span><span>${points.length > 1 ? last.label : ''}</span></p>`;
+    <p class="axis"><span>${first.label}</span><span>${points.length > 1 ? last.label : ''}</span></p>`;
 }
 
 function renderProgress() {
-  const days = store.list('day').sort((a, b) => a.date.localeCompare(b.date));
+  const today = iso();
+  const days = store.list('day').filter((d) => d.date <= today).sort((a, b) => a.date.localeCompare(b.date));
   const weeks = {};
   for (const d of days) (weeks[monday(d.date)] ||= []).push(d);
   const weekly = (fn) =>
@@ -209,94 +469,104 @@ function renderProgress() {
 
   const weight = weekly((ds) => avg(ds.map((d) => d.weight).filter(Boolean)));
   const steps = weekly((ds) => avg(ds.map((d) => d.steps).filter((s) => s != null)));
-  const workouts = store.list('workout').sort((a, b) => a.at.localeCompare(b.at)).slice(-30);
-  const totalReps = workouts.map((w) => ({ label: fmt(w.date), value: w.rounds * w.reps }));
+  const workouts = store.list('workout').sort((a, b) => a.at.localeCompare(b.at));
+  const totalReps = workouts.slice(-30).map((w) => ({ label: fmt(w.date), value: w.rounds * w.reps }));
 
-  const thisWeek = monday(iso());
+  const thisWeek = monday(today);
   const first = days.length ? monday(days[0].date) : thisWeek; // sin semanas vacías de antes de empezar
-  const lastWeeks = Array.from({ length: 8 }, (_, i) => addDays(thisWeek, -7 * i)).filter((w) => w >= first);
-  const activeRows = lastWeeks.map((w) => {
+  const activeRows = Array.from({ length: 8 }, (_, i) => addDays(thisWeek, -7 * i)).filter((w) => w >= first).map((w) => {
     const n = (weeks[w] || []).filter(isActive).length;
-    return `<li><span>${w === thisWeek ? 'Esta semana' : 'Semana del ' + fmt(w)}</span><div class="bar"><i style="width:${(n / 7) * 100}%"></i></div><b>${n}/7</b></li>`;
+    return `<li><span>${w === thisWeek ? 'Esta semana' : 'Semana del ' + fmt(w)}</span>${progressBar((n / 7) * 100)}<b>${n}/7</b></li>`;
   });
+  const detail = (d) => [
+    d.training && cap(esc(d.training)),
+    d.steps != null && num(d.steps) + ' pasos',
+    d.weight && dec(d.weight) + ' kg',
+  ].filter(Boolean).join(' · ') || 'Apuntado';
 
   main.innerHTML = `
-    <h1>Progreso</h1>
-    <section><h2>Días activos</h2><ul class="weeks">${activeRows.join('')}</ul></section>
-    <section><h2>Peso <small>media semanal, kg</small></h2>${chart(weight, (v) => dec(v) + ' kg')}</section>
-    <section><h2>Pasos <small>media semanal</small></h2>${chart(steps, num)}</section>
-    <section><h2>Rutina <small>reps por ejercicio y sesión (vueltas × reps)</small></h2>${chart(totalReps, (v) => v + ' reps')}</section>
-    <section><h2>Historial <small>toca un día para cambiarlo o añadir peso</small></h2>
-      <input type="date" id="pick" aria-label="Elegir un día" max="${iso()}">
-      <ul class="history">${days.slice(-30).reverse().map((d) => `<li><button data-open="${esc(d.date)}">
-        <span>${fmt(d.date, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
-        <span>${[esc(d.training), d.steps != null ? num(d.steps) + ' pasos' : '', d.weight ? dec(d.weight) + ' kg' : ''].filter(Boolean).join(' · ')}</span>
-      </button></li>`).join('')}</ul>
-    </section>`;
+    ${title('Progreso', 'Poco a poco')}
+    <section class="hero"><div class="stats">
+      <div><b>${days.filter(isActive).length}</b><small>días activos</small></div>
+      <div><b>${workouts.length}</b><small>rutinas</small></div>
+      <div><b>${store.list('route').filter((r) => r.done).length}</b><small>rutas hechas</small></div>
+    </div></section>
+    <div class="grid">
+      <section>${heading('check', 'Días activos')}<ul class="weeks">${activeRows.join('')}</ul></section>
+      <section>${heading('weight', 'Peso', 'media semanal')}${chart(weight, (v) => dec(v) + ' kg', 'Apunta tu peso un lunes y aquí verás la evolución.')}</section>
+      <section>${heading('steps', 'Pasos', 'media semanal')}${chart(steps, num, 'Apunta tus pasos en «Hoy» para ver la media.')}</section>
+      <section>${heading('dumbbell', 'Rutina', 'reps × vueltas')}${chart(totalReps, (v) => v + ' reps', 'Cuando termines tu primera rutina aparecerá aquí.')}</section>
+      <section class="wide">${heading('info', 'Historial')}
+        <label class="field">Ir a cualquier día<input type="date" id="pick" max="${today}"></label>
+        ${days.length ? `<ul class="rows">${days.slice(-30).reverse().map((d) => `<li><button class="row" data-open="${esc(d.date)}">
+          <span class="grow"><small>${cap(fmt(d.date, { weekday: 'long', day: 'numeric', month: 'short' }))}</small><span>${detail(d)}</span></span>
+          ${icon('right')}</button></li>`).join('')}</ul>` : empty('info', 'Todavía no hay días apuntados.')}
+      </section>
+    </div>`;
 }
 
 // ---------------- PLANES ----------------
 function renderPlans() {
   const routes = store.list('route').sort((a, b) => (a.date || '9').localeCompare(b.date || '9') || a.name.localeCompare(b.name));
-  const item = (r) => `<li class="route">
-    <input type="checkbox" data-done="${esc(r.id)}" ${r.done ? 'checked' : ''} aria-label="Hecha">
-    <button data-edit="${esc(r.id)}"><b>${esc(r.name)}</b><small>${[r.date ? fmt(r.date, { day: 'numeric', month: 'short', year: 'numeric' }) : '', esc(r.note)].filter(Boolean).join(' · ')}</small></button>
+  const item = (r) => `<li class="route ${r.done ? 'done' : ''}">
+    <input type="checkbox" data-done="${esc(r.id)}" ${r.done ? 'checked' : ''} aria-label="Marcar ${esc(r.name)} como hecha">
+    <button class="row" data-edit="${esc(r.id)}">
+      <span class="grow"><b>${esc(r.name)}</b><small>${[r.date ? fmt(r.date, { day: 'numeric', month: 'short', year: 'numeric' }) : '', esc(r.note)].filter(Boolean).join(' · ')}</small></span>
+      ${icon('right')}</button>
   </li>`;
-  const group = (title, items) => (items.length ? `<section><h2>${title}</h2><ul>${items.map(item).join('')}</ul></section>` : '');
+  const group = (name, items, emptyText) =>
+    `<section>${heading('map', name, String(items.length))}${items.length ? `<ul class="rows">${items.map(item).join('')}</ul>` : empty('map', emptyText)}</section>`;
 
   main.innerHTML = `
-    <h1>Planes</h1>
-    ${group('Pendientes', routes.filter((r) => !r.done))}
-    ${group('Hechas', routes.filter((r) => r.done))}
-    <details id="routebox"><summary>➕ Nueva ruta</summary>
-      <form id="routeform">
-        <input type="hidden" name="id">
-        <label>Nombre<input name="name" required maxlength="80"></label>
-        <label>Nota<input name="note" maxlength="200"></label>
-        <label>Fecha<input name="date" type="date"></label>
-        <button class="primary">Guardar</button>
-        <button type="button" class="link" data-delete hidden>Borrar ruta</button>
-      </form>
-    </details>`;
+    ${title('Planes', 'Rutas por Cádiz', `<button class="iconbtn accent" data-act="newroute" aria-label="Nueva ruta">${icon('plus')}</button>`)}
+    <div class="grid">
+      ${group('Pendientes', routes.filter((r) => !r.done), 'No hay rutas pendientes. Añade una con el botón de arriba.')}
+      ${group('Hechas', routes.filter((r) => r.done), 'Cuando hagas una ruta, márcala y aparecerá aquí.')}
+    </div>`;
 }
 
 function editRoute(id) {
-  const r = store.get(id);
-  const form = document.getElementById('routeform');
-  for (const f of ['name', 'note', 'date']) form.elements[f].value = r[f] || '';
-  form.elements.id.value = id;
-  form.querySelector('[data-delete]').hidden = false;
-  const box = document.getElementById('routebox');
-  box.querySelector('summary').textContent = '✏️ Editar ruta';
-  box.open = true;
-  box.scrollIntoView({ behavior: 'smooth' });
+  const r = id ? store.get(id) : {};
+  openSheet(id ? 'Editar ruta' : 'Nueva ruta', `
+    <form id="routeform">
+      <input type="hidden" name="id" value="${esc(id)}">
+      <label class="field">Nombre<input name="name" required maxlength="80" value="${esc(r.name)}"></label>
+      <label class="field">Nota<input name="note" maxlength="200" value="${esc(r.note)}"></label>
+      <label class="field">Fecha<input name="date" type="date" value="${esc(r.date)}"></label>
+      <button class="primary">Guardar</button>
+      ${id ? `<button type="button" class="link danger" data-delete="${esc(id)}">Borrar ruta</button>` : ''}
+    </form>`);
 }
 
 // ---------------- AJUSTES ----------------
 function renderSettings() {
   const has = !!store.getToken();
   main.innerHTML = `
-    <h1>Ajustes</h1>
-    <section><h2>Sincronización</h2>
-      <p>${has ? 'Activada en este dispositivo.' : 'Sin token, los datos se quedan solo en este dispositivo.'}</p>
-      ${has ? `<button class="primary" data-act="sync">Sincronizar</button>
-        <p class="hint" id="syncstate" role="status">${esc(syncText)}</p>
-        <button class="link" data-act="forget">Quitar el token de este dispositivo</button>`
-        : `<form id="tokenform">
-          <label>Token de GitHub<input name="token" type="password" autocomplete="off" required placeholder="Pégalo aquí"></label>
-          <button class="primary">Guardar y sincronizar</button>
-        </form>
-        <p class="hint">Cómo crearlo: mira el README. Solo se guarda en este dispositivo.</p>`}
-    </section>
-    <section><h2>Copia de seguridad</h2>
-      <button class="secondary" data-act="export">Exportar datos</button>
-      <label class="secondary file">Importar datos<input type="file" id="import" accept=".json,application/json"></label>
-    </section>`;
+    ${title('Ajustes', 'Tus datos')}
+    <div class="grid">
+      <section>${heading('refresh', 'Sincronización', has ? 'Activada' : 'Desactivada')}
+        ${has ? `<p>Móvil y PC comparten los datos a través de tu Gist de GitHub.</p>
+          <button class="primary" data-act="sync">${icon('refresh')} Sincronizar</button>
+          <p class="hint" id="syncstate" role="status">${esc(syncText)}</p>
+          <button class="link muted" data-act="forget">Quitar el token de este dispositivo</button>`
+          : `<p>Sin token, los datos se quedan solo en este dispositivo.</p>
+          <form id="tokenform">
+            <label class="field">Token de GitHub<input name="token" type="password" autocomplete="off" required placeholder="Pégalo aquí"></label>
+            <button class="primary">Guardar y sincronizar</button>
+          </form>
+          <p class="hint">Cómo crearlo: mira el README. Solo se guarda en este dispositivo.</p>`}
+      </section>
+      <section>${heading('download', 'Copia de seguridad')}
+        <p>Guarda un archivo con todo, o recupera uno anterior.</p>
+        <button class="secondary" data-act="export">${icon('download')} Exportar datos</button>
+        <label class="secondary file">${icon('upload')} Importar datos<input type="file" id="import" accept=".json,application/json"></label>
+      </section>
+    </div>`;
 }
 
-const settingsActions = {
+const otherActions = {
   sync() { store.sync(); },
-  forget() { store.setToken(''); syncText = ''; },
+  forget() { store.setToken(''); syncText = ''; render(); },
   export() {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([store.exportJSON()], { type: 'application/json' }));
@@ -304,30 +574,47 @@ const settingsActions = {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   },
+  newroute() { editRoute(''); },
+  clearshop() {
+    store.list('shop').filter((s) => s.checked).forEach((s) => store.put(s.id, { checked: false }));
+    render();
+  },
 };
 
 // ---------------- EVENTOS ----------------
 document.addEventListener('click', (e) => {
+  if (e.target === sheet) return sheet.close(); // toque fuera de la hoja
   const el = e.target.closest('button');
   if (!el) return;
   const data = el.dataset;
   if (data.view) show(data.view);
-  else if (data.day) { day = addDays(day, Number(data.day)); render(); }
-  else if (data.set) {
-    const value = JSON.parse(data.value);
-    const current = (store.get('day:' + day) || {})[data.set];
-    saveDay({ [data.set]: current === value ? null : value }); // tocar otra vez lo desmarca
+  else if ('close' in data) sheet.close();
+  else if (data.nav) {
+    const next = addDays(data.nav === 'hoy' ? day : foodDay, Number(data.step));
+    if (data.nav === 'hoy') day = next > iso() ? iso() : next;
+    else foodDay = next;
     render();
-  } else if (data.act in routineActions) {
+  } else if (data.set) {
+    const value = JSON.parse(data.value);
+    const current = dayData(day)[data.set];
+    store.put('day:' + day, { date: day, [data.set]: current === value ? null : value }); // tocar otra vez lo desmarca
+    render();
+  } else if (data.meal) pickMeal(data.meal, data.date);
+  else if ('pick' in data) {
+    store.put('day:' + data.date, { date: data.date, [data.slot]: data.pick || null });
+    sheet.close();
+    render();
+  } else if (data.tab) { foodTab = data.tab; render(); }
+  else if (data.ex) showExercise(data.ex);
+  else if (data.act in routineActions) {
     routineActions[data.act](el);
-    if (view === 'rutina') render();
-  } else if (data.act in settingsActions) {
-    settingsActions[data.act]();
-    if (data.act === 'forget') render();
-  } else if (data.open) { day = data.open; show('hoy'); }
-  else if (data.edit) editRoute(data.edit);
-  else if ('delete' in data && confirm('¿Borrar esta ruta?')) {
-    store.put(el.form.elements.id.value, { deleted: true });
+    if (view === 'rutina') { render(); if (data.act !== 'plank') window.scrollTo(0, 0); }
+  } else if (data.act in otherActions) otherActions[data.act]();
+  else if (data.open) { day = data.open; show('hoy'); }
+  else if ('edit' in data) editRoute(data.edit);
+  else if (data.delete && confirm('¿Borrar esta ruta?')) {
+    store.put(data.delete, { deleted: true });
+    sheet.close();
     render();
   }
 });
@@ -338,11 +625,15 @@ document.addEventListener('change', async (e) => {
     const f = el.dataset.field;
     let value = el.value.trim();
     if (f !== 'note') value = value === '' || !(Number(value) >= 0) ? null : Number(value);
-    saveDay({ [f]: value });
+    store.put('day:' + day, { date: day, [f]: value });
     // sin repintar todo, para no cerrar el teclado al pasar al siguiente campo
-    if (f === 'steps') document.querySelector('.bar i').style.width = Math.min(100, ((value || 0) / stepGoal(day)) * 100) + '%';
-  } else if (el.dataset.check) session.checked[el.dataset.check] = el.checked;
-  else if (el.dataset.done) {
+    if (f === 'steps') document.getElementById('stepsring').outerHTML = stepsRing(value);
+  } else if (el.id === 'inhaler' || el.id === 'space') {
+    document.getElementById('gowarmup').disabled = !document.getElementById('inhaler').checked;
+  } else if (el.dataset.shop) {
+    store.put(el.dataset.shop, { checked: el.checked });
+    render();
+  } else if (el.dataset.done) {
     const r = store.get(el.dataset.done);
     store.put(el.dataset.done, { done: el.checked, date: el.checked && !r.date ? iso() : r.date });
     render();
@@ -368,15 +659,15 @@ document.addEventListener('submit', (e) => {
   } else {
     const { id, ...route } = values;
     store.put(id || 'route:' + Date.now().toString(36), id ? route : { ...route, done: false });
+    sheet.close();
     render();
   }
 });
 
-// Repinta cuando llegan datos nuevos, pero nunca mientras estás escribiendo.
+// Repinta cuando llegan datos nuevos, pero nunca mientras estás escribiendo ni en plena rutina.
 function refresh() {
-  const el = document.activeElement;
-  const typing = el?.matches('input:not([type=checkbox]), textarea');
-  if (!typing && !document.querySelector('details[open]')) render();
+  const typing = document.activeElement?.matches('input:not([type=checkbox]), textarea');
+  if (!typing && !session) render();
 }
 
 store.onSync((text, done) => {
@@ -390,12 +681,16 @@ window.addEventListener('storage', refresh);
 // Si la app se quedó abierta de un día para otro, salta al día nuevo.
 let lastToday = iso();
 document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  if (session && session.phase !== 'check') keepAwake();
   if (iso() === lastToday) return;
   if (day === lastToday) day = iso();
+  if (foodDay === lastToday) foodDay = iso();
   lastToday = iso();
-  render();
+  if (!session) render();
 });
 
+document.querySelectorAll('nav button').forEach((b) => b.insertAdjacentHTML('afterbegin', icon(b.dataset.icon)));
 navigator.serviceWorker?.register('./sw.js');
 navigator.storage?.persist?.();
 show('hoy');

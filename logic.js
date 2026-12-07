@@ -22,20 +22,22 @@ export function stepGoal(date) {
 
 // ---- Progresión de la rutina: se calcula a partir del historial de sesiones ----
 export function routinePlan(workouts) {
-  let rounds = 2, reps = 8, plank = 20, seguidas = 0;
+  let rounds = 2, reps = 8, plank = 20, level = 0, seguidas = 0;
   const sorted = [...workouts].sort((a, b) => a.at.localeCompare(b.at));
   for (const w of sorted) {
     seguidas = w.complete ? seguidas + 1 : 0;
     if (seguidas < 2) continue;
     seguidas = 0;
+    level++;
     reps += 2;
-    plank += 5;
+    plank = Math.min(60, plank + 5);
     if (reps >= 15) {
       if (rounds === 2) { rounds = 3; reps = 10; }
       else reps = 15;
     }
   }
-  return { rounds, reps, plank };
+  // kg orientativos de la mochila del remo: empieza en 5 y sube 1 por nivel
+  return { rounds, reps, plank, level: Math.min(level, 7) + 1, kg: Math.min(12, 5 + level) };
 }
 
 // ---- Fusión: cada registro tiene updatedAt y gana el cambio más reciente ----
@@ -52,7 +54,7 @@ export function clean(records) {
   const out = {};
   if (!records || typeof records !== 'object') return out;
   for (const [id, r] of Object.entries(records)) {
-    if (/^(day|workout|route):/.test(id) && r && Number.isFinite(r.updatedAt)) out[id] = r;
+    if (/^(day|workout|route|shop):/.test(id) && r && Number.isFinite(r.updatedAt)) out[id] = r;
   }
   return out;
 }
