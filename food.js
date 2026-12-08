@@ -5,10 +5,18 @@
 export const PRICES_DATE = '8 de diciembre de 2026';
 const M = 'Mercadona';
 export const BUTCHER = 'Carnicería';
+export const AT_HOME = 'Ya en casa'; // lo que no se compra
+
+// ---- TEMPORAL: cuando se te acabe algo, cambia su true por false ----
+// batido: la opción "Batido de crema de arroz" (crema de arroz y proteína HSN)
+// creatina: la casilla diaria de "Hoy"
+export const SUPPLEMENTS = { batido: true, creatina: true };
 
 // Cada línea de la compra: [grupo, unidad ('g', 'ml' o '' por piezas), producto exacto, tienda, precio]
 // No cambies el nombre de la izquierda: con él se recuerda lo que tienes marcado.
 export const PRODUCTS = {
+  'Crema de arroz': [AT_HOME, 'g', 'Crema de arroz HSN (temporal)'],
+  'Proteína': [AT_HOME, 'g', 'Proteína HSN (temporal)'],
   'Pan (mejor integral)': ['Pan y cereales', 'g', 'Pan integral de trigo 100% 650 g', M, '1,85 €'],
   'Pan de molde': ['Pan y cereales', 'g', 'Pan de molde 100% integral familiar Hacendado 820 g', M, '1,15 €'],
   'Tortillas de wrap': ['Pan y cereales', '', 'Tortillas de trigo Hacendado 360 g', M, '1,15 €'],
@@ -24,7 +32,7 @@ export const PRODUCTS = {
   'Merluza (congelada sale barata)': ['Carne y pescado', 'g', 'Filetes de merluza del Cabo sin piel Hacendado, unos 600 g', M, '5,15 €'],
   'Salmón': ['Carne y pescado', 'g', 'Medallones de salmón Hacendado 250 g', M, '3,95 €'],
   'Leche': ['Lácteos y huevos', 'ml', 'Leche Hacendado entera o semidesnatada 1 L (la que haya en casa)', M, '0,96 € o 0,83 €'],
-  'Yogur natural': ['Lácteos y huevos', 'g', 'Yogur griego natural Hacendado 750 g (o de fresa)', M, '1,45 € (fresa 1,55 €)'],
+  'Yogur natural': ['Lácteos y huevos', 'g', 'Yogur griego natural Hacendado 750 g', M, '1,45 €'],
   'Queso': ['Lácteos y huevos', 'g', 'Queso en lonchas cremoso light Hacendado 300 g', M, '2,90 €'],
   'Huevos': ['Lácteos y huevos', '', 'Huevos medianos M, 12 unidades', M, '2,85 €'],
   'Patatas': ['Fruta y verdura', 'g', 'Patatas 3 kg', M, '4,20 €'],
@@ -61,6 +69,17 @@ const pavo = (g) => q('Pavo', g, 'pavo', { 40: 'un quinto del paquete', 60: 'un 
 const tomate = (g, label = 'tomate frito') => q('Tomate frito', g, label, { 30: '1 cucharada sopera', 80: '3 cucharadas soperas' }[g]);
 const arroz = q('Arroz', 80, 'arroz', 'medio vaso');
 
+// Batido temporal (desayuno con 40 g de crema de arroz, merienda con 30 g)
+const batido = (code, g) => [code, 'Batido de crema de arroz', [
+  leche(300),
+  q('Crema de arroz', g, 'crema de arroz', `${g / 10} cucharadas soperas`),
+  cacao,
+  q('Proteína', 30, 'proteína', '1 cacito'),
+], 'temporal'];
+
+// Las opciones que se pueden elegir ahora (las temporales, solo mientras queden).
+export const available = (meal) => meal.options.filter((o) => o[3] !== 'temporal' || SUPPLEMENTS.batido);
+
 // Opción: [código, nombre, ingredientes, etiqueta]
 export const MEALS = [
   { id: 'desayuno', name: 'Desayuno', icon: 'coffee', hint: 'A media mañana vale.', options: [
@@ -69,6 +88,7 @@ export const MEALS = [
     ['d-tortilla', 'Bocadillo de tortilla francesa (2 huevos)', [pan(80), huevos(2)]],
     ['d-yogur', 'Yogur griego natural con anacardos', [yogur, anacardos(25)]],
     ['d-batido', 'Batido de leche, avena molida, cacao puro y crema de cacahuete', [leche(300), avena(50), cacao, crema(20)]],
+    batido('d-arroz', 40),
   ] },
   { id: 'comida', name: 'Comida', icon: 'utensils', hint: '2 puños de hidratos y 1 palma y media de proteína.', options: [
     ['c-pollo', 'Arroz con pollo', [arroz, pollo(180), aceite]],
@@ -83,6 +103,7 @@ export const MEALS = [
     ['m-manzana', 'Manzana con crema de cacahuete', [q('Manzanas', 1, 'manzana'), crema(25)]],
     ['m-sandwich', 'Sándwich pequeño de pavo y queso', [pan(60), pavo(40), queso(20)]],
     ['m-frutos', 'Puñado de anacardos y un vaso de leche', [anacardos(30), leche(250)]],
+    batido('m-arroz', 30),
   ] },
   { id: 'cena', name: 'Cena', icon: 'moon', hint: 'Algo con proteína.', options: [
     ['n-tortilla', 'Tortilla francesa con queso y pan', [huevos(3), queso(30), pan(60)]],

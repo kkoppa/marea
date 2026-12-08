@@ -78,6 +78,8 @@ Rellenar el día son menos de 30 segundos: entreno, pasos, desayuno, dulces (y e
 
 ## Si quieres cambiar algo
 
+**Cuando se te acaben los suplementos:** abre `food.js`, busca `SUPPLEMENTS` y cambia `true` por `false` en `batido` o en `creatina`. Sube también el número de `CACHE` en `sw.js`. Lo ya apuntado no se pierde.
+
 Pídeselo a una IA enseñándole estos archivos:
 
 | Archivo | Qué contiene |

@@ -3,7 +3,7 @@ import { iso, toDate, addDays, isMonday, monday, stepGoal, routinePlan, waterGoa
 import * as store from './store.js';
 import { icon } from './ui-icons.js';
 import { EXERCISES, WARMUP } from './exercises.js';
-import { MEALS, PRODUCTS, BUTCHER, PRICES_DATE, amounts, RULES, MEASURES } from './food.js';
+import { MEALS, PRODUCTS, BUTCHER, AT_HOME, SUPPLEMENTS, available, PRICES_DATE, amounts, RULES, MEASURES } from './food.js';
 
 const main = document.querySelector('main');
 const sheet = document.getElementById('sheet');
@@ -156,6 +156,8 @@ function renderToday() {
         ${segmented('breakfast', [[true, 'Sí'], [false, 'No']], d.breakfast)}
         <h3>Dulces</h3>
         ${segmented('sweets', [[0, '0'], [1, '1'], [2, '2 o más']], d.sweets)}
+        ${SUPPLEMENTS.creatina ? `<h3>Creatina <small>temporal, hasta que se acabe</small></h3>
+        <label class="check"><input type="checkbox" id="creatine" ${d.creatine ? 'checked' : ''}><span>${day === today ? 'Tomada hoy' : 'Tomada ese día'}<small>3–5 g al día, a cualquier hora. 5 g solo si tu cacito marca esa medida.</small></span></label>` : ''}
       </section>
 
       ${showWeight ? `<section>
@@ -400,7 +402,7 @@ function renderFood() {
 const ingredientList = (ingredients) => `<ul class="ingredients">${ingredients.map((x) => {
   const [, , product, shop] = PRODUCTS[x.product];
   return `<li><b>${cap(x.text)}</b>${x.eye ? ` · ${x.eye}` : ''}${x.training ? ' (solo si hubo entreno)' : ''}
-    <small>${product ? product + (shop ? ' · ' + shop : '') : BUTCHER}</small></li>`;
+    <small>${product ? [product, shop].filter(Boolean).join(' · ') : BUTCHER}</small></li>`;
 }).join('')}</ul>`;
 
 function menuTab() {
@@ -423,7 +425,7 @@ function menuTab() {
         ${heading(m.icon, m.name)}
         <p class="${o ? 'chosen' : 'muted'}">${o ? o[1] : 'Aún sin elegir'}</p>
         ${o ? ingredientList(o[2]) : `<small>${m.hint}</small>`}
-        <button class="${o ? 'secondary' : 'primary'}" data-meal="${m.id}" data-date="${foodDay}">${o ? icon('refresh') + ' Cambiar' : icon('plus') + ' Elegir entre 5'}</button>
+        <button class="${o ? 'secondary' : 'primary'}" data-meal="${m.id}" data-date="${foodDay}">${o ? icon('refresh') + ' Cambiar' : icon('plus') + ` Elegir entre ${available(m).length}`}</button>
       </section>`;
     }).join('')}</div>
     <p class="hint">Cantidades aproximadas, en crudo (las lentejas, ya cocidas). Las medidas a ojo son orientativas.</p>
@@ -445,7 +447,7 @@ function pickMeal(mealId, date) {
   const chosen = dayData(date)[mealId];
   openSheet(`${m.name} · ${fmt(date)}`, `
     <p class="muted">${m.hint}</p>
-    <ul class="rows">${m.options.map(([id, text, ingredients]) => `<li><button class="option ${chosen === id ? 'on' : ''}" aria-pressed="${chosen === id}"
+    <ul class="rows">${available(m).map(([id, text, ingredients]) => `<li><button class="option ${chosen === id ? 'on' : ''}" aria-pressed="${chosen === id}"
       data-pick="${id}" data-slot="${mealId}" data-date="${date}"><span class="grow">${text}<small>${amounts(ingredients)}</small></span>${chosen === id ? icon('check') : ''}</button></li>`).join('')}</ul>
     ${chosen ? `<button class="link muted" data-pick="" data-slot="${mealId}" data-date="${date}">Quitar elección</button>` : ''}`);
 }
@@ -478,7 +480,8 @@ const quantity = (n, unit) => {
 };
 
 function shopTab() {
-  const items = Object.keys(PRODUCTS).filter((i) => PRODUCTS[i][0] !== BUTCHER); // la lista del súper
+  // la lista del súper: sin carnicería ni lo que ya tienes en casa
+  const items = Object.keys(PRODUCTS).filter((i) => ![BUTCHER, AT_HOME].includes(PRODUCTS[i][0]));
   const groups = [...new Set(items.map((i) => PRODUCTS[i][0]))];
   const meat = Object.keys(PRODUCTS).filter((i) => PRODUCTS[i][0] === BUTCHER);
   const checked = items.filter((i) => store.get(shopId(i))?.checked).length;
@@ -701,6 +704,8 @@ document.addEventListener('change', async (e) => {
     store.put('day:' + day, { date: day, [f]: value });
     // sin repintar todo, para no cerrar el teclado al pasar al siguiente campo
     if (f === 'steps') document.getElementById('stepsring').outerHTML = stepsRing(value);
+  } else if (el.id === 'creatine') {
+    store.put('day:' + day, { date: day, creatine: el.checked });
   } else if (el.id === 'inhaler' || el.id === 'space') {
     document.getElementById('gowarmup').disabled = !document.getElementById('inhaler').checked;
   } else if (el.dataset.shop) {
