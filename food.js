@@ -2,7 +2,7 @@
 // El primer texto de cada opción es su código: no lo cambies (si lo cambias, los días ya apuntados
 // dejan de reconocerlo). Cantidades: peso en crudo (las legumbres, secas), aproximado.
 
-export const NOT_LISTED = 'Fuera de la lista'; // carne, pan de barra y suplementos: no salen en la compra
+export const NOT_LISTED = 'Fuera de la lista'; // suplementos: no salen en la compra
 
 // ---- TEMPORAL: cuando se te acabe algo, cambia su true por false ----
 // batido: la opción "Batido de crema de arroz" (crema de arroz y proteína HSN)
@@ -15,7 +15,7 @@ export const SUPPLEMENTS = { batido: true, creatina: true };
 export const PRODUCTS = {
   'Crema de arroz': [NOT_LISTED, 'g'],
   'Proteína': [NOT_LISTED, 'g'],
-  'Pan': [NOT_LISTED, 'g'],
+  'Pan': ['Pan, pasta y cereales', 'g', 'Pan'],
   'Pan de molde': ['Pan, pasta y cereales', 'g', 'Pan de molde'],
   'Tortillas de wrap': ['Pan, pasta y cereales', '', 'Tortillas de trigo'],
   'Avena': ['Pan, pasta y cereales', 'g', 'Harina de avena'],
@@ -24,15 +24,15 @@ export const PRODUCTS = {
   'Ñoquis': ['Pan, pasta y cereales', 'g', 'Ñoquis'],
   'Galletas': ['Pan, pasta y cereales', 'g', 'Galletas María'],
   'Pan rallado': ['Pan, pasta y cereales', 'g', 'Pan rallado'],
-  'Pollo': [NOT_LISTED, 'g'],
-  'Lomo': [NOT_LISTED, 'g'],
-  'Ternera picada': [NOT_LISTED, 'g'],
-  'Jamón': ['Embutido y pescado', 'g', 'Jamón serrano en lonchas'],
-  'Taquitos de jamón': ['Embutido y pescado', 'g', 'Taquitos de jamón'],
-  'Bacon': ['Embutido y pescado', 'g', 'Bacon en taquitos'],
-  'Pavo': ['Embutido y pescado', 'g', 'Pechuga de pavo en lonchas'],
-  'Merluza (congelada sale barata)': ['Embutido y pescado', 'g', 'Merluza congelada'],
-  'Salmón': ['Embutido y pescado', 'g', 'Medallones de salmón'],
+  'Pollo': ['Carne y pescado', 'g', 'Pollo'],
+  'Lomo': ['Carne y pescado', 'g', 'Lomo de cerdo'],
+  'Ternera picada': ['Carne y pescado', 'g', 'Ternera picada'],
+  'Jamón': ['Carne y pescado', 'g', 'Jamón serrano en lonchas'],
+  'Taquitos de jamón': ['Carne y pescado', 'g', 'Taquitos de jamón'],
+  'Bacon': ['Carne y pescado', 'g', 'Bacon en taquitos'],
+  'Pavo': ['Carne y pescado', 'g', 'Pechuga de pavo en lonchas'],
+  'Merluza (congelada sale barata)': ['Carne y pescado', 'g', 'Merluza'],
+  'Salmón': ['Carne y pescado', 'g', 'Salmón'],
   'Leche': ['Lácteos y huevos', 'ml', 'Leche'],
   'Yogur natural': ['Lácteos y huevos', 'g', 'Yogur griego natural'],
   'Queso': ['Lácteos y huevos', 'g', 'Queso en lonchas light'],

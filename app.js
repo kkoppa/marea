@@ -539,7 +539,7 @@ const quantity = (n, unit) => {
 };
 
 function shopTab() {
-  // la lista del súper: sin carne, pan de barra ni suplementos
+  // la lista del súper: sin suplementos
   const items = Object.keys(PRODUCTS).filter((i) => PRODUCTS[i][0] !== NOT_LISTED);
   const groups = [...new Set(items.map((i) => PRODUCTS[i][0]))];
   const checked = items.filter((i) => store.get(shopId(i))?.checked).length;
