@@ -12,8 +12,27 @@ const draw = ({ props = '', ghost = '', pose, floor = 118, label }) =>
 
 export const EXERCISES = [
   {
+    id: 'pushup', name: 'Flexiones', muscles: 'Pecho, hombros y tríceps',
+    target: (p) => `${p.push} reps`, load: () => 'Peso corporal',
+    steps: [
+      'Boca abajo, apoya las manos a la altura del pecho, algo más abiertas que los hombros.',
+      'Estira las piernas y apóyate en las puntas. Cuerpo recto de la cabeza a los talones.',
+      'Baja hasta que el pecho quede a un puño del suelo, con los codos a unos 45 grados del cuerpo.',
+      'Empuja hasta estirar los brazos sin perder la línea recta.',
+    ],
+    mistakes: ['Hundir la zona lumbar o dejar el culo arriba.', 'Abrir los codos en cruz.', 'Hacer solo medio recorrido o adelantar la cabeza.'],
+    breath: 'Coge aire al bajar y suéltalo al empujar.',
+    easier: 'Apoya las rodillas, o pon las manos en una mesa firme.',
+    harder: 'Baja contando 3 y haz una pausa de 1 segundo abajo.',
+    art: draw({
+      label: 'Flexión en el suelo',
+      ghost: head(144, 98) + line('40,114 128,102 110,94 128,116'),
+      pose: head(143, 76) + line('40,114 126,84 128,116'),
+    }),
+  },
+  {
     id: 'squat', name: 'Sentadilla a la silla', muscles: 'Piernas y glúteos',
-    target: (p) => `${p.reps} reps`, load: () => 'Peso corporal',
+    target: (p) => `${p.squat} reps`, load: () => 'Peso corporal',
     steps: [
       'Pon una silla firme (sin ruedas) contra la pared y colócate de espaldas, a un paso corto.',
       'Pies separados a la anchura de los hombros, puntas un poco hacia fuera.',
@@ -32,28 +51,8 @@ export const EXERCISES = [
     }),
   },
   {
-    id: 'pushup', name: 'Flexiones en la mesa', muscles: 'Pecho, hombros y tríceps',
-    target: (p) => `${p.reps} reps`, load: () => 'Peso corporal',
-    steps: [
-      'Usa una mesa pesada que no se mueva (mejor apoyada en la pared) o la encimera.',
-      'Manos en el borde, algo más abiertas que los hombros. Camina hacia atrás hasta quedar en línea recta de la cabeza a los talones.',
-      'Dobla los codos y acerca el pecho al borde, con los codos a unos 45 grados del cuerpo.',
-      'Empuja hasta estirar los brazos sin perder la línea recta.',
-    ],
-    mistakes: ['Hundir la zona lumbar o dejar el culo arriba.', 'Abrir los codos en cruz.', 'Hacer solo medio recorrido o adelantar la cabeza.'],
-    breath: 'Coge aire al bajar y suéltalo al empujar.',
-    easier: 'Haz las flexiones contra la pared.',
-    harder: 'Apoya las manos en una silla firme (más baja) o en un escalón.',
-    art: draw({
-      label: 'Flexión con las manos apoyadas en una mesa',
-      props: '<path d="M124 64H184M132 64V118M176 64V118"/>',
-      ghost: head(122, 40) + line('40,118 112,52 104,70 126,63'),
-      pose: head(126, 21) + line('40,118 116,34 126,63'),
-    }),
-  },
-  {
     id: 'bridge', name: 'Puente de glúteo', muscles: 'Glúteos, parte de atrás del muslo y zona lumbar',
-    target: (p) => `${p.reps} reps`, load: () => 'Peso corporal',
+    target: (p) => `${p.bridge} reps`, load: () => 'Peso corporal',
     steps: [
       'Túmbate boca arriba en la esterilla con las rodillas dobladas y los pies apoyados, cerca del culo.',
       'Brazos a los lados, palmas hacia abajo.',
@@ -73,7 +72,7 @@ export const EXERCISES = [
   },
   {
     id: 'row', name: 'Remo con mochila', muscles: 'Espalda y bíceps',
-    target: (p) => `${p.reps} reps`, load: (p) => `Mochila de unos ${p.kg} kg`,
+    target: (p) => `${p.row} reps`, load: (p) => `Mochila de unos ${p.kg} kg`,
     steps: [
       'Mete botellas de agua en la mochila: cada litro pesa 1 kg. Cierra bien las cremalleras.',
       'Cógela por el asa de arriba (o por los tirantes) con las dos manos.',
@@ -111,7 +110,7 @@ export const EXERCISES = [
   },
   {
     id: 'lunge', name: 'Zancadas estáticas', muscles: 'Piernas y glúteos, y equilibrio',
-    target: (p) => `${p.reps} por pierna`, load: () => 'Peso corporal',
+    target: (p) => `${p.lunge} por pierna`, load: () => 'Peso corporal',
     steps: [
       'Da un paso largo: un pie delante y el otro detrás, con el talón de atrás levantado.',
       'Mantén los pies a la anchura de la cadera, como sobre dos raíles.',
@@ -128,6 +127,25 @@ export const EXERCISES = [
       pose: head(106, 36) + line('60,118 88,110 106,86 106,52') + line('106,86 138,88 138,118'),
     }),
   },
+  {
+    id: 'birddog', name: 'Bird-dog (perro-pájaro)', muscles: 'Zona media, espalda baja y glúteos',
+    target: (p) => `${p.birddog} por lado`, load: () => 'Peso corporal',
+    steps: [
+      'Ponte a cuatro patas en la esterilla: manos bajo los hombros y rodillas bajo las caderas.',
+      'Aprieta suavemente el abdomen y deja la espalda plana, mirando al suelo.',
+      'Estira a la vez el brazo derecho hacia delante y la pierna izquierda hacia atrás, hasta la altura del tronco.',
+      'Aguanta 2 segundos, vuelve despacio y cambia de lado. Una vez con cada lado es una repetición por lado.',
+    ],
+    mistakes: ['Arquear la zona lumbar por subir demasiado la pierna.', 'Girar la cadera hacia un lado.', 'Ir con prisa o balancearte.'],
+    breath: 'Suelta el aire al estirar y cógelo al volver.',
+    easier: 'Estira solo la pierna, o solo el brazo.',
+    harder: 'Aguanta 5 segundos, o junta codo y rodilla bajo el cuerpo antes de volver a estirar.',
+    art: draw({
+      label: 'A cuatro patas estirando un brazo y la pierna contraria',
+      ghost: line('124,80 128,115') + line('78,86 80,115 56,115'),
+      pose: head(140, 72) + line('34,76 78,86 124,80 170,70') + line('78,86 88,115 66,115') + line('124,80 118,115'),
+    }),
+  },
 ];
 
 export const WARMUP = [
@@ -139,3 +157,31 @@ export const WARMUP = [
   { name: 'Medias sentadillas', seconds: 45, text: 'Baja solo hasta la mitad, despacio.' },
   { name: 'Flexiones en la pared', seconds: 45, text: 'Suaves, para despertar hombros y pecho.' },
 ];
+
+// Bloque de resistencia: tandas de 30 s rápidos y 30 s suaves.
+export const cardioSteps = (times) => Array.from({ length: times }, (_, i) => [
+  { name: `Rápido (${i + 1} de ${times})`, seconds: 30, text: 'Marcha rápida en el sitio, subiendo rodillas y moviendo los brazos.' },
+  { name: `Suave (${i + 1} de ${times})`, seconds: 30, text: 'Camina despacio en el sitio y recupera el aire.' },
+]).flat();
+
+const bothSides = (name, text) => ['derecha', 'izquierda'].map((side) => ({ name: `${name}: ${side}`, seconds: 30, text }));
+export const STRETCHES = [
+  ...bothSides('Isquios sentado', 'Sentado, estira una pierna y dobla la otra. Inclínate desde la cadera con la espalda larga, sin rebotes.'),
+  ...bothSides('Flexor de cadera', 'Una rodilla en la esterilla y el otro pie delante. Mete la pelvis y avanza un poco.'),
+  ...bothSides('Gemelo', 'Manos en la pared, una pierna atrás y estirada, con el talón pegado al suelo.'),
+  ...bothSides('Pecho', 'Apoya el antebrazo en el marco de una puerta y gira el cuerpo hacia el otro lado.'),
+];
+
+// Prueba física (cada 6 semanas). Los resultados se guardan en tus datos, nunca aquí.
+// [código, nombre, ayuda, opciones]
+export const TEST_FIELDS = [
+  ['pushups', 'Flexiones', 'Seguidas, con buena técnica'],
+  ['squats', 'Sentadillas', 'En 1 minuto'],
+  ['plank', 'Plancha', 'Segundos aguantando'],
+  ['bridge', 'Puente de glúteo', 'En 1 minuto'],
+  ['lunges', 'Zancadas', 'Por pierna'],
+  ['superman', 'Superman', 'Segundos aguantando'],
+  ['endurance', 'Resistencia 2 minutos', '', ['Completada', 'No completada']],
+  ['flex', 'Flexibilidad', 'De pie, hasta dónde llegan las manos'],
+];
+export const TEST_EVERY_DAYS = 42;

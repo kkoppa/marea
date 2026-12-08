@@ -26,24 +26,35 @@ export const waterGoal = (training) =>
   WATER.base + (['casa', 'piscina', 'ruta'].includes(training) ? WATER.training : 0);
 
 // ---- Progresión de la rutina: se calcula a partir del historial de sesiones ----
+// Nivel 1 de la rutina actual (repeticiones; plancha en segundos).
+export const START = { push: 6, squat: 15, bridge: 18, row: 10, lunge: 6, birddog: 8 };
+const PLANK = 25;
+// Por nivel: vueltas, repeticiones que se suman al nivel 1 y tandas del bloque de resistencia.
+const LEVELS = [[2, 0, 4], [2, 2, 4], [2, 4, 6], [2, 6, 6], [3, 2, 8], [3, 4, 8], [3, 6, 8], [3, 7, 8]];
 export function routinePlan(workouts) {
-  let rounds = 2, reps = 8, plank = 20, level = 0, seguidas = 0;
-  const sorted = [...workouts].sort((a, b) => a.at.localeCompare(b.at));
+  let level = 0, seguidas = 0;
+  // solo cuentan las sesiones de esta versión de la rutina (v: 2)
+  const sorted = workouts.filter((w) => w.v === 2).sort((a, b) => a.at.localeCompare(b.at));
   for (const w of sorted) {
     seguidas = w.complete ? seguidas + 1 : 0;
     if (seguidas < 2) continue;
     seguidas = 0;
     level++;
-    reps += 2;
-    plank = Math.min(60, plank + 5);
-    if (reps >= 15) {
-      if (rounds === 2) { rounds = 3; reps = 10; }
-      else reps = 15;
-    }
   }
+  const [rounds, extra, cardio] = LEVELS[Math.min(level, LEVELS.length - 1)];
+  const reps = Object.fromEntries(Object.entries(START).map(([k, n]) => [k, n + extra]));
   // kg orientativos de la mochila del remo: empieza en 5 y sube 1 por nivel
-  return { rounds, reps, plank, level: Math.min(level, 7) + 1, kg: Math.min(12, 5 + level) };
+  return {
+    ...reps, rounds, cardio,
+    plank: Math.min(60, PLANK + 5 * level),
+    level: Math.min(level, LEVELS.length - 1) + 1,
+    kg: Math.min(12, 5 + level),
+  };
 }
+
+// Repeticiones totales de una sesión (las antiguas tenían las mismas en 5 ejercicios).
+export const totalReps = (w) =>
+  w.rounds * (w.v === 2 ? Object.keys(START).reduce((sum, k) => sum + w[k], 0) : w.reps * 5);
 
 // ---- Fusión: cada registro tiene updatedAt y gana el cambio más reciente ----
 export function merge(a, b) {
@@ -59,7 +70,7 @@ export function clean(records) {
   const out = {};
   if (!records || typeof records !== 'object') return out;
   for (const [id, r] of Object.entries(records)) {
-    if (/^(day|workout|route|shop):/.test(id) && r && Number.isFinite(r.updatedAt)) out[id] = r;
+    if (/^[a-z]+:/.test(id) && r && Number.isFinite(r.updatedAt)) out[id] = r;
   }
   return out;
 }
