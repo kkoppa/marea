@@ -1,9 +1,10 @@
 // Pantallas de Marea. Cada pantalla es una función que pinta dentro de <main>.
-import { iso, toDate, addDays, isMonday, monday, stepGoal, routinePlan, totalReps, waterGoal, WATER } from './logic.js';
+import { iso, toDate, addDays, isMonday, monday, stepGoal, routinePlan, totalReps, swimPlan, waterGoal, WATER } from './logic.js';
 import * as store from './store.js';
 import { icon } from './ui-icons.js';
 import { EXERCISES, WARMUP, STRETCHES, cardioSteps, TEST_FIELDS, TEST_EVERY_DAYS } from './exercises.js';
 import { MEALS, PRODUCTS, BUTCHER, AT_HOME, SUPPLEMENTS, available, PRICES_DATE, amounts, RULES, MEASURES } from './food.js';
+import { POOL_SAFETY, POOL_BAG, POOL_TECHNIQUE, POOL_SESSIONS, SWIM_FIELDS, ROUTES, ROUTE_TIPS, TIPS, GOAL_FIELDS } from './plan.js';
 
 const main = document.querySelector('main');
 const sheet = document.getElementById('sheet');
@@ -22,6 +23,9 @@ let day = iso(); // día que se ve en "Hoy"
 let foodDay = iso(); // día que se ve en "Comida"
 let foodTab = 'menu';
 let session = null; // rutina en marcha
+let routineTab = 'casa';
+let poolDay = toDate(iso()).getDay() === 5 ? 'viernes' : 'lunes';
+let poolChecked = {};
 let syncText = '';
 
 function show(name) {
@@ -39,7 +43,7 @@ function show(name) {
 }
 
 function render() {
-  ({ hoy: renderToday, rutina: renderRoutine, comida: renderFood, progreso: renderProgress, planes: renderPlans, ajustes: renderSettings })[view]();
+  ({ hoy: renderToday, rutina: renderRoutine, comida: renderFood, progreso: renderProgress, planes: renderPlans, ajustes: renderSettings, consejos: renderTips })[view]();
 }
 
 // ---------------- Piezas comunes ----------------
@@ -112,7 +116,9 @@ function renderToday() {
 
   main.innerHTML = `
     ${title(day === today ? 'Hoy' : cap(fmt(day, { weekday: 'long' })), cap(fmt(day, { weekday: 'long', day: 'numeric', month: 'long' })),
-      `<button class="iconbtn settingsbtn" data-view="ajustes" aria-label="Ajustes">${icon('settings')}</button>`)}
+      `<div class="topbtns">
+        <button class="iconbtn" data-view="consejos" aria-label="Consejos">${icon('book')}</button>
+        <button class="iconbtn" data-view="ajustes" aria-label="Ajustes">${icon('settings')}</button></div>`)}
 
     <section class="hero">
       <div class="herotop">
@@ -128,7 +134,7 @@ function renderToday() {
         ${heading('dumbbell', 'Entreno')}
         <div class="tiles">${TRAININGS.map(([v, ic, label]) =>
           `<button data-set="training" data-value='"${v}"' class="${d.training === v ? 'on' : ''}" aria-pressed="${d.training === v}">${icon(ic)}<span>${label}</span></button>`).join('')}</div>
-        ${day === today ? `<button class="link" data-view="rutina">Ir a la rutina de casa ${icon('right')}</button>` : ''}
+        ${day === today ? `<button class="link" data-go="${d.training === 'piscina' ? 'piscina' : 'casa'}">${d.training === 'piscina' ? 'Ver la sesión de piscina' : 'Ir a la rutina de casa'} ${icon('right')}</button>` : ''}
       </section>
 
       <section>
@@ -252,11 +258,40 @@ const progressBar = (pct) => `<div class="bar"><i style="width:${pct}%"></i></di
 const cancelButton = '<button class="link muted" data-act="cancel">Salir de la rutina</button>';
 const breathingAlert = `<div class="alert">${icon('alert')}<p>Para si notas pitos, opresión en el pecho, tos que no cede o falta de aire. Usa tu inhalador como te haya indicado tu médico. Si no mejora, llama al <b>112</b>.</p></div>`;
 
+const routineTabs = () => `<div class="segmented tabs">${[['casa', 'En casa'], ['piscina', 'Piscina']]
+  .map(([v, label]) => `<button data-rtab="${v}" class="${routineTab === v ? 'on' : ''}" aria-pressed="${routineTab === v}">${label}</button>`).join('')}</div>`;
+
 function renderRoutine() {
   const plan = session?.plan || routinePlan(store.list('workout'));
-  main.innerHTML = ({
-    check: routineCheck, guided: routineGuided, work: routineWork, rest: routineRest, done: routineDone,
-  }[session?.phase] || routineOverview)(plan);
+  const phase = { check: routineCheck, guided: routineGuided, work: routineWork, rest: routineRest, done: routineDone }[session?.phase];
+  main.innerHTML = phase ? phase(plan) : routineTab === 'piscina' ? poolOverview() : routineOverview(plan);
+}
+
+function poolOverview() {
+  const plan = swimPlan(store.list('swim'), poolDay);
+  const info = POOL_SESSIONS[poolDay];
+  return `
+    ${title('Piscina', 'Lunes y viernes')}
+    ${routineTabs()}
+    <div class="alert">${icon('alert')}<p>${POOL_SAFETY}</p></div>
+    <div class="grid">
+      <section>
+        ${heading('waves', info.name, plan.rest + ' s de descanso')}
+        <div class="segmented">${Object.keys(POOL_SESSIONS).map((d) => `<button data-pool="${d}" class="${poolDay === d ? 'on' : ''}" aria-pressed="${poolDay === d}">${cap(d)}</button>`).join('')}</div>
+        <div class="blocks">${info.blocks(plan).map((text, i) =>
+          `<label class="check"><input type="checkbox" data-block="${i}" ${poolChecked[i] ? 'checked' : ''}><span>${text}</span></label>`).join('')}</div>
+        ${timer ? `<div class="center">${countdown()}<button class="link" data-act="stoppool">Parar</button></div>`
+          : `<button class="secondary" data-act="poolrest">${icon('timer')} Cronometrar ${plan.rest} s de descanso</button>`}
+        <p class="hint">${POOL_TECHNIQUE}</p>
+        <button class="primary" data-act="swimdone" data-complete="1">${icon('check')} Terminada sin ahogo</button>
+        <button class="secondary" data-act="swimdone" data-complete="">Con ahogo o incompleta</button>
+        <p class="hint">Tras 2 veces seguidas sin ahogo, el descanso baja 5 s. Al llegar a 15 s, las series de crol son de 2 largos.</p>
+      </section>
+      <div>
+        ${testsCard('swimtest')}
+        <section>${heading('check', 'Qué llevar')}<ul class="bullets">${POOL_BAG.map((x) => `<li>${x}</li>`).join('')}</ul></section>
+      </div>
+    </div>`;
 }
 
 function routineOverview(plan) {
@@ -264,6 +299,7 @@ function routineOverview(plan) {
   const thisWeek = done.filter((w) => w.date >= monday(iso())).length;
   return `
     ${title('Rutina de casa', `Nivel ${plan.level} de 8`)}
+    ${routineTabs()}
     <section class="hero">
       <div class="stats">
         <div><b>${plan.rounds}</b><small>vueltas</small></div>
@@ -386,7 +422,19 @@ function routineDone() {
 }
 
 const routineActions = {
-  start() { session = { plan: routinePlan(store.list('workout')), phase: 'check', round: 1, ex: 0 }; },
+  poolrest() { startTimer(swimPlan(store.list('swim'), poolDay).rest); },
+  stoppool() { timer = null; },
+  swimdone(el) {
+    const now = new Date();
+    const date = iso(now);
+    store.put('swim:' + now.toISOString(), { at: now.toISOString(), date, day: poolDay, complete: !!el.dataset.complete, ...swimPlan(store.list('swim'), poolDay) });
+    store.put('day:' + date, { date, training: 'piscina' });
+    poolChecked = {};
+    timer = null;
+    day = date;
+    show('hoy');
+  },
+  start() { timer = null; session = { plan: routinePlan(store.list('workout')), phase: 'check', round: 1, ex: 0 }; },
   warmup() { keepAwake(); startBlock('warmup'); },
   nextstep() { startBlock(session.block, session.step + 1); },
   skipblock() { startBlock(session.block, Infinity); },
@@ -546,11 +594,20 @@ function chart(points, format, emptyText) {
     <p class="axis"><span>${first.label}</span><span>${points.length > 1 ? last.label : ''}</span></p>`;
 }
 
-// ---- Pruebas físicas: se comparan la primera, la anterior y la última
-function testsCard() {
-  const tests = store.list('test').sort((a, b) => a.date.localeCompare(b.date));
+// ---- Pruebas (físicas y de piscina): se comparan la primera, la anterior y la última
+const TEST_KINDS = {
+  test: { title: 'Pruebas', fields: TEST_FIELDS, every: TEST_EVERY_DAYS,
+    before: 'Calienta antes y ten el inhalador a mano.', empty: 'Apunta tu primera prueba para compararte contigo dentro de unas semanas.' },
+  swimtest: { title: 'Día de prueba', fields: SWIM_FIELDS,
+    before: 'Antes, 4 largos suaves. Inhalador en el borde y avisa al socorrista.', empty: 'Haz un día de prueba y apúntalo para ver cómo mejoras.' },
+};
+const testsOf = (kind) => store.list(kind).sort((a, b) => a.date.localeCompare(b.date));
+
+function testsCard(kind) {
+  const { title: name, fields, every, before, empty: emptyText } = TEST_KINDS[kind];
+  const tests = testsOf(kind);
   const shown = [...new Set([tests[0], tests.at(-2), tests.at(-1)].filter(Boolean))];
-  const next = tests.length && addDays(tests.at(-1).date, TEST_EVERY_DAYS);
+  const next = every && tests.length && addDays(tests.at(-1).date, every);
   const cell = (v) => (v === undefined || v === '' ? '—' : typeof v === 'number' ? dec(v) : esc(v));
   const change = (key) => {
     const a = tests[0]?.[key], b = tests.at(-1)?.[key];
@@ -558,43 +615,91 @@ function testsCard() {
     return `<em>${b > a ? '+' : ''}${dec(b - a)}</em>`;
   };
   return `<section class="wide">
-    ${heading('timer', 'Pruebas', 'Cada 6 semanas')}
+    ${heading('timer', name, every ? 'Cada 6 semanas' : '')}
     ${tests.length ? `<div class="tablewrap"><table>
-      <thead><tr><th></th>${shown.map((t) => `<th><button class="link" data-test="${esc(t.id)}" aria-label="Editar la prueba del ${fmt(t.date)}">${fmt(t.date)}</button></th>`).join('')}</tr></thead>
-      <tbody>${TEST_FIELDS.map(([key, name, help]) => `<tr><th>${name}<small>${help}</small></th>${shown.map((t, i) =>
+      <thead><tr><th></th>${shown.map((t) => `<th><button class="link" data-test="${esc(t.id)}" data-kind="${kind}" aria-label="Editar la prueba del ${fmt(t.date)}">${fmt(t.date)}</button></th>`).join('')}</tr></thead>
+      <tbody>${fields.map(([key, label, help]) => `<tr><th>${label}<small>${help}</small></th>${shown.map((t, i) =>
         `<td>${cell(t[key])}${i === shown.length - 1 ? change(key) : ''}</td>`).join('')}</tr>`).join('')}</tbody>
     </table></div>
-    <p class="hint">${next <= iso() ? 'Ya toca repetirla, cuando te venga bien.' : 'Próxima: hacia el ' + fmt(next, { day: 'numeric', month: 'long' }) + '.'} Toca una fecha para corregirla.</p>`
-      : empty('timer', 'Apunta tu primera prueba para compararte contigo dentro de unas semanas.')}
-    <button class="secondary" data-test="">${icon('plus')} Registrar prueba</button>
+    <p class="hint">${next ? (next <= iso() ? 'Ya toca repetirla, cuando te venga bien. ' : 'Próxima: hacia el ' + fmt(next, { day: 'numeric', month: 'long' }) + '. ') : ''}Toca una fecha para corregirla.</p>`
+      : empty('timer', emptyText)}
+    <p class="hint">${before}</p>
+    <button class="secondary" data-test="" data-kind="${kind}">${icon('plus')} Registrar prueba</button>
   </section>`;
 }
 
-function editTest(id) {
-  const t = id ? store.get(id) : { date: iso() };
+function editTest(kind, id) {
+  const { fields, before } = TEST_KINDS[kind];
+  const t = id ? store.get(id) : { date: iso(), pool: testsOf(kind).at(-1)?.pool ?? (kind === 'swimtest' ? 25 : '') };
   const field = ([key, name, help, options]) => `<label class="field">${name}${help ? ` <small>${help}</small>` : ''}
     ${options
       ? `<select name="${key}"><option value="">Sin apuntar</option>${options.map((o) => `<option ${t[key] === o ? 'selected' : ''}>${o}</option>`).join('')}</select>`
       : `<input name="${key}" maxlength="60" ${['flex', 'superman'].includes(key) ? '' : 'inputmode="decimal"'} value="${esc(t[key])}">`}</label>`;
   openSheet(id ? 'Editar prueba' : 'Nueva prueba', `
-    <p class="muted">Calienta antes y ten el inhalador a mano. Deja en blanco lo que no hagas.</p>
+    <p class="muted">${before} Deja en blanco lo que no hagas.</p>
     <form id="testform">
       <input type="hidden" name="id" value="${esc(id)}">
+      <input type="hidden" name="kind" value="${kind}">
       <label class="field">Fecha<input name="date" type="date" required value="${esc(t.date)}"></label>
-      ${TEST_FIELDS.map(field).join('')}
+      ${fields.map(field).join('')}
       <button class="primary">Guardar prueba</button>
       ${id ? `<button type="button" class="link danger" data-delete="${esc(id)}">Borrar prueba</button>` : ''}
     </form>`);
 }
 
-function saveTest({ id, ...values }) {
+function saveTest({ id, kind, ...values }) {
   for (const [key, v] of Object.entries(values)) {
     // los números se guardan como números para poder compararlos
     if (key !== 'date') values[key] = /^\d+([.,]\d+)?$/.test(v.trim()) ? Number(v.trim().replace(',', '.')) : v.trim();
   }
-  const newId = 'test:' + values.date;
+  const newId = kind + ':' + values.date;
   if (id && id !== newId) store.put(id, { deleted: true });
   store.put(newId, { ...values, deleted: false });
+}
+
+// Valor actual de cada objetivo, sacado de lo que ya has apuntado.
+function current(key, days) {
+  if (key === 'weight') return days.filter((d) => d.weight).at(-1)?.weight;
+  if (key === 'steps') {
+    const from = addDays(iso(), -6);
+    const xs = days.filter((d) => d.date >= from && d.steps != null).map((d) => d.steps);
+    return xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : undefined;
+  }
+  if (key === 'swim') {
+    const t = testsOf('swimtest').filter((x) => typeof x.crawl === 'number' && typeof x.pool === 'number').at(-1);
+    return t && t.crawl * t.pool;
+  }
+  return testsOf('test').filter((t) => t[key] !== undefined && t[key] !== '').at(-1)?.[key];
+}
+
+function goalsCard(days) {
+  const goal = store.get('goal:julio') || {};
+  const rows = GOAL_FIELDS.filter(([key]) => goal[key]);
+  const row = ([key, name]) => {
+    const now = current(key, days);
+    const target = Number(String(goal[key]).match(/\d+/)?.[0]);
+    // el peso no lleva barra: se mira la tendencia, no un porcentaje
+    const bar = key !== 'weight' && typeof now === 'number' && target ? progressBar(Math.min(100, (now / target) * 100)) : '';
+    const shown = now === undefined ? 'Sin apuntar' : typeof now === 'number' ? (key === 'steps' ? num(now) : dec(now)) : esc(now);
+    return `<li><div><span>${name}</span><small>Meta: ${esc(goal[key])}</small></div><b>${shown}</b>${bar}</li>`;
+  };
+  return `<section class="wide">
+    ${heading('target', 'Objetivos', 'Julio 2027')}
+    ${rows.length ? `<ul class="goals">${rows.map(row).join('')}</ul>
+      <p class="hint">A la derecha, lo último apuntado (pasos: media de los últimos 7 días).</p>`
+      : empty('target', 'Escribe tus objetivos o impórtalos desde Ajustes.')}
+    <button class="secondary" data-act="goals">${icon('target')} ${rows.length ? 'Cambiar' : 'Escribir'} objetivos</button>
+  </section>`;
+}
+
+function editGoals() {
+  const goal = store.get('goal:julio') || {};
+  openSheet('Objetivos de julio', `
+    <p class="muted">Se guardan en tus datos. Deja en blanco los que no quieras.</p>
+    <form id="goalform">
+      ${GOAL_FIELDS.map(([key, name]) => `<label class="field">${name}<input name="${key}" maxlength="60" value="${esc(goal[key])}"></label>`).join('')}
+      <button class="primary">Guardar objetivos</button>
+    </form>`);
 }
 
 function renderProgress() {
@@ -631,11 +736,12 @@ function renderProgress() {
       <div><b>${store.list('route').filter((r) => r.done).length}</b><small>rutas hechas</small></div>
     </div></section>
     <div class="grid">
+      ${goalsCard(days)}
       <section>${heading('check', 'Días activos')}<ul class="weeks">${activeRows.join('')}</ul></section>
       <section>${heading('weight', 'Peso', 'media semanal')}${chart(weight, (v) => dec(v) + ' kg', 'Apunta tu peso un lunes y aquí verás la evolución.')}</section>
       <section>${heading('steps', 'Pasos', 'media semanal')}${chart(steps, num, 'Apunta tus pasos en «Hoy» para ver la media.')}</section>
       <section>${heading('dumbbell', 'Rutina', 'reps por sesión')}${chart(reps, (v) => v + ' reps', 'Cuando termines tu primera rutina aparecerá aquí.')}</section>
-      ${testsCard()}
+      ${testsCard('test')}
       <section class="wide">${heading('info', 'Historial')}
         <label class="field">Ir a cualquier día<input type="date" id="pick" max="${today}"></label>
         ${days.length ? `<ul class="rows">${days.slice(-30).reverse().map((d) => `<li><button class="row" data-open="${esc(d.date)}">
@@ -646,12 +752,23 @@ function renderProgress() {
 }
 
 // ---------------- PLANES ----------------
+const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const routeInfo = (r) => ROUTES[r.id] || Object.values(ROUTES).find((x) => plain(r.name).includes(x.match));
+
 function renderPlans() {
-  const routes = store.list('route').sort((a, b) => (a.date || '9').localeCompare(b.date || '9') || a.name.localeCompare(b.name));
+  const all = store.list('route');
+  const own = all.filter((r) => !ROUTES[r.id]);
+  const order = Object.keys(ROUTES);
+  const rank = (r) => (order.includes(r.id) ? order.indexOf(r.id) : order.length);
+  const routes = all
+    // si ya la habías añadido tú, no se repite la que trae la app
+    .filter((r) => !(ROUTES[r.id] && r.updatedAt === 1 && own.some((o) => plain(o.name).includes(ROUTES[r.id].match))))
+    .sort((a, b) => (a.date || '9').localeCompare(b.date || '9') || rank(a) - rank(b) || a.name.localeCompare(b.name));
   const item = (r) => `<li class="route ${r.done ? 'done' : ''}">
     <input type="checkbox" data-done="${esc(r.id)}" ${r.done ? 'checked' : ''} aria-label="Marcar ${esc(r.name)} como hecha">
     <button class="row" data-edit="${esc(r.id)}">
-      <span class="grow"><b>${esc(r.name)}</b><small>${[r.date ? fmt(r.date, { day: 'numeric', month: 'short', year: 'numeric' }) : '', esc(r.note)].filter(Boolean).join(' · ')}</small></span>
+      <span class="grow"><b>${esc(r.name)}</b><small>${[r.date ? fmt(r.date, { day: 'numeric', month: 'short', year: 'numeric' }) : '', esc(r.note)].filter(Boolean).join(' · ')}</small>
+      <span class="chips">${(routeInfo(r)?.tags || []).map((t) => `<i>${t}</i>`).join('')}</span></span>
       ${icon('right')}</button>
   </li>`;
   const group = (name, items, emptyText) =>
@@ -661,8 +778,17 @@ function renderPlans() {
     ${title('Planes', 'Rutas por Cádiz', `<button class="iconbtn accent" data-act="newroute" aria-label="Nueva ruta">${icon('plus')}</button>`)}
     <div class="grid">
       ${group('Pendientes', routes.filter((r) => !r.done), 'No hay rutas pendientes. Añade una con el botón de arriba.')}
-      ${group('Hechas', routes.filter((r) => r.done), 'Cuando hagas una ruta, márcala y aparecerá aquí.')}
+      <div>
+        <section>${heading('info', 'Antes de salir')}<ul class="bullets">${ROUTE_TIPS.map((x) => `<li>${x}</li>`).join('')}</ul></section>
+        ${group('Hechas', routes.filter((r) => r.done), 'Cuando hagas una ruta, márcala y aparecerá aquí.')}
+      </div>
     </div>`;
+}
+
+function renderTips() {
+  main.innerHTML = `
+    ${title('Consejos', 'Para consultar')}
+    <div class="grid">${TIPS.map((t) => `<section>${heading(t.icon, t.title)}<ul class="bullets">${t.items.map((x) => `<li>${x}</li>`).join('')}</ul></section>`).join('')}</div>`;
 }
 
 function editRoute(id) {
@@ -715,6 +841,7 @@ const otherActions = {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   },
   newroute() { editRoute(''); },
+  goals() { editGoals(); },
   clearshop() {
     store.list('shop').filter((s) => s.checked).forEach((s) => store.put(s.id, { checked: false }));
     render();
@@ -751,13 +878,16 @@ document.addEventListener('click', (e) => {
     render();
   } else if (data.tab) { foodTab = data.tab; render(); }
   else if (data.ex) showExercise(data.ex);
+  else if (data.go) { routineTab = data.go; show('rutina'); }
+  else if (data.rtab) { routineTab = data.rtab; render(); }
+  else if (data.pool) { poolDay = data.pool; poolChecked = {}; timer = null; render(); }
   else if (data.act in routineActions) {
     routineActions[data.act](el);
-    if (view === 'rutina') { render(); if (data.act !== 'plank') window.scrollTo(0, 0); }
+    if (view === 'rutina') { render(); if (!['plank', 'poolrest', 'stoppool'].includes(data.act)) window.scrollTo(0, 0); }
   } else if (data.act in otherActions) otherActions[data.act]();
   else if (data.open) { day = data.open; show('hoy'); }
   else if ('edit' in data) editRoute(data.edit);
-  else if ('test' in data) editTest(data.test);
+  else if ('test' in data) editTest(data.kind, data.test);
   else if (data.delete && confirm('¿Borrarlo?')) {
     store.put(data.delete, { deleted: true });
     sheet.close();
@@ -774,6 +904,8 @@ document.addEventListener('change', async (e) => {
     store.put('day:' + day, { date: day, [f]: value });
     // sin repintar todo, para no cerrar el teclado al pasar al siguiente campo
     if (f === 'steps') document.getElementById('stepsring').outerHTML = stepsRing(value);
+  } else if (el.dataset.block) {
+    poolChecked[el.dataset.block] = el.checked;
   } else if (el.id === 'creatine') {
     store.put('day:' + day, { date: day, creatine: el.checked });
   } else if (el.id === 'inhaler' || el.id === 'space') {
@@ -805,6 +937,10 @@ document.addEventListener('submit', (e) => {
     store.setToken(values.token.trim());
     render();
     store.sync();
+  } else if (form === 'goalform') {
+    store.put('goal:julio', values);
+    sheet.close();
+    render();
   } else if (form === 'testform') {
     saveTest(values);
     sheet.close();

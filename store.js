@@ -1,5 +1,6 @@
 // Datos guardados en este dispositivo (localStorage) y sincronización con un Gist privado.
 import { merge, clean } from './logic.js';
+import { ROUTES } from './plan.js';
 
 const DATA = 'marea.data';
 const TOKEN = 'marea.token';
@@ -7,10 +8,8 @@ const GIST = 'marea.gist';
 const FILE = 'marea-datos.json';
 
 // Rutas de partida (updatedAt 1: cualquier cambio tuyo las pisa).
-const SEED = {
-  'route:torunos': { name: 'Parque de Los Toruños', note: 'Puerto Real / El Puerto', date: '', done: false, updatedAt: 1 },
-  'route:majaceite': { name: 'Sendero del río Majaceite', note: 'El Bosque – Benamahoma', date: '', done: false, updatedAt: 1 },
-};
+const SEED = Object.fromEntries(Object.entries(ROUTES).map(([id, r]) =>
+  [id, { name: r.name, note: r.note || '', date: '', done: false, updatedAt: 1 }]));
 
 function load() {
   try { return clean(JSON.parse(localStorage.getItem(DATA))); } catch { return {}; }

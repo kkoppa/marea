@@ -11,7 +11,7 @@ Primero la app tiene que estar en GitHub. Puedes pedirle a tu asistente de IA: *
 1. Entra en <https://github.com/new>.
 2. En **Repository name** escribe `marea`, deja **Public** (con la cuenta gratuita, Pages lo necesita) y pulsa **Create repository**.
 3. Pulsa el enlace **uploading an existing file**.
-4. Arrastra desde la carpeta de Marea: `index.html`, `styles.css`, `app.js`, `logic.js`, `store.js`, `ui-icons.js`, `exercises.js`, `food.js`, `sw.js`, `manifest.webmanifest`, `README.md` y la carpeta `icons`.
+4. Arrastra desde la carpeta de Marea: `index.html`, `styles.css`, `app.js`, `logic.js`, `store.js`, `ui-icons.js`, `exercises.js`, `food.js`, `plan.js`, `sw.js`, `manifest.webmanifest`, `README.md` y la carpeta `icons`.
 5. Pulsa **Commit changes**.
 
 Después, activa Pages:
@@ -66,9 +66,9 @@ Rellenar el día son menos de 30 segundos: entreno, pasos, desayuno, dulces (y e
 ## Qué hay en la app
 
 - **Hoy:** entreno, pasos, agua (vasos de 250 ml), las cuatro comidas, hábitos, peso y nota.
-- **Rutina:** calentamiento guiado y circuito paso a paso. Toca un ejercicio para ver cómo se hace, errores comunes y variantes. Ten siempre el inhalador a mano.
+- **Rutina:** en la pestaña «Piscina», las sesiones de lunes y viernes y el día de prueba. En «En casa», calentamiento guiado y circuito paso a paso. Toca un ejercicio para ver cómo se hace, errores comunes y variantes. Ten siempre el inhalador a mano.
 - **Comida:** 5 opciones para cada comida (puedes planear hasta 6 días por delante) con sus gramos, medida a ojo y producto, y la lista de la compra con tienda y precio, que suma lo que necesitas para los próximos 7 días.
-- **Progreso** y **Planes:** tus gráficas, las pruebas físicas (cada 6 semanas), el historial y las rutas. En el móvil, **Ajustes** es la rueda de arriba en «Hoy».
+- **Progreso** y **Planes:** tus gráficas, las pruebas físicas (cada 6 semanas), el historial y las rutas. En el móvil, **Ajustes** (la rueda) y **Consejos** (el libro) están arriba en «Hoy».
 
 ## Cosas útiles
 
@@ -78,7 +78,7 @@ Rellenar el día son menos de 30 segundos: entreno, pasos, desayuno, dulces (y e
 
 ## Si quieres cambiar algo
 
-**Traer datos preparados (por ejemplo, tu primera prueba):** **Ajustes** → **Importar datos** y elige el archivo. Con la sincronización activada, basta con hacerlo en un dispositivo.
+**Traer datos preparados (por ejemplo, tu primera prueba o tus objetivos):** **Ajustes** → **Importar datos** y elige el archivo. Con la sincronización activada, basta con hacerlo en un dispositivo.
 
 **Cuando se te acaben los suplementos:** abre `food.js`, busca `SUPPLEMENTS` y cambia `true` por `false` en `batido` o en `creatina`. Sube también el número de `CACHE` en `sw.js`. Lo ya apuntado no se pierde.
 
@@ -89,6 +89,7 @@ Pídeselo a una IA enseñándole estos archivos:
 | `app.js` | Las pantallas |
 | `exercises.js` | Ejercicios, explicaciones, dibujos y calentamiento |
 | `food.js` | Menú y lista de la compra |
+| `plan.js` | Piscina, rutas y consejos |
 | `ui-icons.js` | Iconos |
 | `logic.js` | Objetivo de pasos y progresión de la rutina |
 | `store.js` | Guardado, sincronización y rutas iniciales |

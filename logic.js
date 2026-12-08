@@ -56,6 +56,18 @@ export function routinePlan(workouts) {
 export const totalReps = (w) =>
   w.rounds * (w.v === 2 ? Object.keys(START).reduce((sum, k) => sum + w[k], 0) : w.reps * 5);
 
+// ---- Piscina: cada 2 veces seguidas sin ahogo, 5 s menos de descanso; al llegar a 15 s, series de 2 largos ----
+export function swimPlan(sessions, day) {
+  let step = 0, seguidas = 0;
+  for (const s of sessions.filter((x) => x.day === day).sort((a, b) => a.at.localeCompare(b.at))) {
+    seguidas = s.complete ? seguidas + 1 : 0;
+    if (seguidas < 2) continue;
+    seguidas = 0;
+    step = Math.min(3, step + 1);
+  }
+  return { rest: 30 - 5 * step, lengths: step === 3 ? 2 : 1 };
+}
+
 // ---- Fusión: cada registro tiene updatedAt y gana el cambio más reciente ----
 export function merge(a, b) {
   const out = { ...a };
