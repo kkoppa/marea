@@ -170,6 +170,8 @@ export const STRETCHES = [
   ...bothSides('Flexor de cadera', 'Una rodilla en la esterilla y el otro pie delante. Mete la pelvis y avanza un poco.'),
   ...bothSides('Gemelo', 'Manos en la pared, una pierna atrás y estirada, con el talón pegado al suelo.'),
   ...bothSides('Pecho', 'Apoya el antebrazo en el marco de una puerta y gira el cuerpo hacia el otro lado.'),
+  // sin lados: se repite 2 veces
+  ...[1, 2].map((n) => ({ name: `Postura del niño: ${n} de 2`, seconds: 30, text: 'De rodillas, siéntate sobre los talones y estira los brazos hacia delante en el suelo. Se nota en la espalda baja.' })),
 ];
 
 // Prueba física (cada 6 semanas). Los resultados se guardan en tus datos, nunca aquí.
