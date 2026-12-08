@@ -67,7 +67,7 @@ Rellenar el día son menos de 30 segundos: entreno, pasos, desayuno, dulces (y e
 
 - **Hoy:** entreno, pasos, agua (vasos de 250 ml), las cuatro comidas, hábitos, peso y nota.
 - **Rutina:** en la pestaña «Piscina», las sesiones de lunes y viernes y el día de prueba. En «En casa», calentamiento guiado y circuito paso a paso. Toca un ejercicio para ver cómo se hace, errores comunes y variantes. Ten siempre el inhalador a mano.
-- **Comida:** 5 opciones para cada comida (puedes planear hasta 6 días por delante) con sus gramos, medida a ojo y producto, y la lista de la compra con tienda y precio, que suma lo que necesitas para los próximos 7 días.
+- **Comida:** varias opciones para cada comida (puedes planear hasta 6 días por delante) con sus gramos, medida a ojo, producto y cómo se prepara, una semana tipo, y la lista de la compra con tienda y precio, que suma lo que necesitas para los próximos 7 días.
 - **Progreso** y **Planes:** tus gráficas, las pruebas físicas (cada 6 semanas), el historial y las rutas. En el móvil, **Ajustes** (la rueda) y **Consejos** (el libro) están arriba en «Hoy».
 
 ## Cosas útiles
