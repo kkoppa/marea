@@ -1,9 +1,9 @@
 // Pantallas de Marea. Cada pantalla es una función que pinta dentro de <main>.
-import { iso, toDate, addDays, isMonday, monday, stepGoal, routinePlan } from './logic.js';
+import { iso, toDate, addDays, isMonday, monday, stepGoal, routinePlan, waterGoal, WATER } from './logic.js';
 import * as store from './store.js';
 import { icon } from './ui-icons.js';
 import { EXERCISES, WARMUP } from './exercises.js';
-import { MEALS, RULES, MEASURES, SHOPPING } from './food.js';
+import { MEALS, PRODUCTS, amounts, RULES, MEASURES } from './food.js';
 
 const main = document.querySelector('main');
 const sheet = document.getElementById('sheet');
@@ -12,6 +12,7 @@ const fmt = (s, opts = { day: 'numeric', month: 'short' }) => toDate(s).toLocale
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const num = (n) => Math.round(n).toLocaleString('es-ES', { useGrouping: 'always' });
 const dec = (n) => (Math.round(n * 10) / 10).toLocaleString('es-ES');
+const liters = (ml) => (ml / 1000).toLocaleString('es-ES', { maximumFractionDigits: 2 });
 const isActive = (d) => ['casa', 'piscina', 'ruta'].includes(d.training);
 const dayData = (date) => store.get('day:' + date) || {};
 const mealOption = (meal, id) => meal.options.find((o) => o[0] === id);
@@ -86,6 +87,22 @@ function weekStrip(week) {
   }).join('');
 }
 
+function waterCard(d) {
+  const ml = d.water || 0;
+  const goal = waterGoal(d.training);
+  const glasses = ml / WATER.glass;
+  return `<section>
+    ${heading('droplet', 'Agua', 'Objetivo ' + dec(goal / 1000) + ' L')}
+    <p class="big">${liters(ml)} L <small>${glasses} de ${goal / WATER.glass} vasos${ml >= goal ? ' · objetivo cumplido' : ''}</small></p>
+    ${progressBar(Math.min(100, (ml / goal) * 100))}
+    <div class="water">
+      <button class="secondary" data-water="-1" aria-label="Quitar un vaso" ${ml ? '' : 'disabled'}>${icon('minus')}</button>
+      <button class="primary" data-water="1">${icon('plus')} Vaso de 250 ml</button>
+    </div>
+    ${d.training === 'ruta' ? '<p class="hint">En rutas largas, suma 0,5 L por cada hora.</p>' : ''}
+  </section>`;
+}
+
 function renderToday() {
   const today = iso();
   const d = dayData(day);
@@ -119,6 +136,8 @@ function renderToday() {
         <div class="stepsrow">${stepsRing(d.steps)}
           <input id="steps" data-field="steps" type="number" inputmode="numeric" min="0" placeholder="Mira el reloj" value="${esc(d.steps)}"></div>
       </section>
+
+      ${waterCard(d)}
 
       <section>
         ${heading('utensils', 'Comidas')}
@@ -383,7 +402,7 @@ function menuTab() {
   const tags = [];
   for (let i = 0; i < 7; i++) {
     const data = dayData(addDays(week, i));
-    for (const m of MEALS) tags.push(mealOption(m, data[m.id])?.[2]);
+    for (const m of MEALS) tags.push(mealOption(m, data[m.id])?.[3]);
   }
   const counter = (tag, label) => {
     const n = tags.filter((t) => t === tag).length;
@@ -396,17 +415,18 @@ function menuTab() {
       return `<section class="meal">
         ${heading(m.icon, m.name)}
         <p class="${o ? 'chosen' : 'muted'}">${o ? o[1] : 'Aún sin elegir'}</p>
-        <small>${m.hint}</small>
+        ${o ? `<p class="amounts">${amounts(o[2])}</p>` : `<small>${m.hint}</small>`}
         <button class="${o ? 'secondary' : 'primary'}" data-meal="${m.id}" data-date="${foodDay}">${o ? icon('refresh') + ' Cambiar' : icon('plus') + ' Elegir entre 5'}</button>
       </section>`;
     }).join('')}</div>
+    <p class="hint">Cantidades aproximadas, pesadas en crudo.</p>
     <div class="grid">
       <section>
         ${heading('chart', 'Esa semana')}
         <div class="counters">${counter('legumbre', 'legumbres')}${counter('pescado', 'pescado')}</div>
       </section>
       <section>
-        ${heading('info', 'Medidas a ojo')}
+        ${heading('info', 'Sin báscula, a ojo')}
         <dl>${MEASURES.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
       </section>
     </div>
@@ -418,20 +438,51 @@ function pickMeal(mealId, date) {
   const chosen = dayData(date)[mealId];
   openSheet(`${m.name} · ${fmt(date)}`, `
     <p class="muted">${m.hint}</p>
-    <ul class="rows">${m.options.map(([id, text]) => `<li><button class="option ${chosen === id ? 'on' : ''}" aria-pressed="${chosen === id}"
-      data-pick="${id}" data-slot="${mealId}" data-date="${date}"><span class="grow">${text}</span>${chosen === id ? icon('check') : ''}</button></li>`).join('')}</ul>
+    <ul class="rows">${m.options.map(([id, text, ingredients]) => `<li><button class="option ${chosen === id ? 'on' : ''}" aria-pressed="${chosen === id}"
+      data-pick="${id}" data-slot="${mealId}" data-date="${date}"><span class="grow">${text}<small>${amounts(ingredients)}</small></span>${chosen === id ? icon('check') : ''}</button></li>`).join('')}</ul>
     ${chosen ? `<button class="link muted" data-pick="" data-slot="${mealId}" data-date="${date}">Quitar elección</button>` : ''}`);
 }
 
 const shopId = (item) => 'shop:' + item.normalize('NFD').replace(/[^a-zA-Z ]/g, '').trim().replace(/ +/g, '-').toLowerCase();
 
+// Lo que hace falta para las comidas elegidas desde hoy hasta dentro de 6 días.
+function needed() {
+  const total = {};
+  let meals = 0;
+  for (let i = 0; i < 7; i++) {
+    const d = dayData(addDays(iso(), i));
+    for (const m of MEALS) {
+      const o = mealOption(m, d[m.id]);
+      if (!o) continue;
+      meals++;
+      for (const x of o[2]) {
+        // los extras "si hubo entreno" se compran salvo que ese día esté marcado como descanso
+        if (x.training && d.training === 'descanso') continue;
+        total[x.product] = (total[x.product] || 0) + x.amount;
+      }
+    }
+  }
+  return { total, meals };
+}
+
+const quantity = (n, unit) => {
+  if (!unit) return n + ' ud.';
+  return n >= 1000 ? `${liters(n)} ${unit === 'g' ? 'kg' : 'L'}` : `${n} ${unit}`;
+};
+
 function shopTab() {
-  const items = SHOPPING.flatMap((g) => g[1]);
+  const items = Object.keys(PRODUCTS);
+  const groups = [...new Set(Object.values(PRODUCTS).map((p) => p[0]))];
   const checked = items.filter((i) => store.get(shopId(i))?.checked).length;
+  const { total, meals } = needed();
+  const row = (item) => `<label class="check"><input type="checkbox" data-shop="${shopId(item)}" ${store.get(shopId(item))?.checked ? 'checked' : ''}>
+    <span>${item}</span>${total[item] ? `<b class="qty">${quantity(total[item], PRODUCTS[item][1])}</b>` : ''}</label>`;
   return `
     <p class="summary">${icon('cart')} ${checked} de ${items.length} marcados</p>
-    <div class="grid">${SHOPPING.map(([group, list]) => `<section><h2>${group}</h2>${list.map((item) =>
-      `<label class="check"><input type="checkbox" data-shop="${shopId(item)}" ${store.get(shopId(item))?.checked ? 'checked' : ''}><span>${item}</span></label>`).join('')}</section>`).join('')}</div>
+    <p class="hint">${meals
+      ? `Cantidades para las ${meals} comidas elegidas de hoy al ${fmt(addDays(iso(), 6))}, en crudo y aproximadas. No descuenta lo que ya tengas en casa.`
+      : 'Elige las comidas de los próximos días en «Menú» y aquí saldrá cuánto comprar.'}</p>
+    <div class="grid">${groups.map((group) => `<section><h2>${group}</h2>${items.filter((i) => PRODUCTS[i][0] === group).map(row).join('')}</section>`).join('')}</div>
     ${checked ? '<button class="secondary" data-act="clearshop">Desmarcar todo</button>' : ''}`;
 }
 
@@ -589,6 +640,11 @@ document.addEventListener('click', (e) => {
   const data = el.dataset;
   if (data.view) show(data.view);
   else if ('close' in data) sheet.close();
+  else if (data.water) {
+    const water = Math.max(0, (dayData(day).water || 0) + Number(data.water) * WATER.glass);
+    store.put('day:' + day, { date: day, water });
+    render();
+  }
   else if (data.nav) {
     const next = addDays(data.nav === 'hoy' ? day : foodDay, Number(data.step));
     if (data.nav === 'hoy') day = next > iso() ? iso() : next;

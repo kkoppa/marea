@@ -20,6 +20,11 @@ export function stepGoal(date) {
   return Math.min(STEPS.max, STEPS.first + jumps * STEPS.extra);
 }
 
+// ---- Agua (en ml): 2,5 L al día y 0,5 L más si hubo entreno o piscina ----
+export const WATER = { glass: 250, base: 2500, training: 500 };
+export const waterGoal = (training) =>
+  WATER.base + (['casa', 'piscina', 'ruta'].includes(training) ? WATER.training : 0);
+
 // ---- Progresión de la rutina: se calcula a partir del historial de sesiones ----
 export function routinePlan(workouts) {
   let rounds = 2, reps = 8, plank = 20, level = 0, seguidas = 0;

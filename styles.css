@@ -213,6 +213,13 @@ dd { margin: 0; color: var(--soft); }
 .rows li.route .row { border: 0; }
 .route.done b { color: var(--soft); }
 
+.amounts { margin-top: 6px; color: var(--soft); font-size: .88rem; }
+.option .grow small { margin-top: 2px; font-weight: 400; }
+.qty { margin-left: auto; white-space: nowrap; font-size: .85rem; color: var(--sea); }
+.water { display: flex; gap: 8px; }
+.water .secondary { width: 64px; flex: none; }
+.big + .bar { margin-top: 4px; }
+
 /* ---- Hoja emergente ---- */
 dialog {
   width: min(560px, 100%); max-width: 100%; max-height: 90dvh; margin: auto auto 0; padding: 0 20px calc(24px + env(safe-area-inset-bottom));
