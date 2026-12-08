@@ -3,7 +3,7 @@ import { iso, toDate, addDays, isMonday, monday, stepGoal, routinePlan, waterGoa
 import * as store from './store.js';
 import { icon } from './ui-icons.js';
 import { EXERCISES, WARMUP } from './exercises.js';
-import { MEALS, PRODUCTS, PRICES_DATE, amounts, RULES, MEASURES } from './food.js';
+import { MEALS, PRODUCTS, BUTCHER, PRICES_DATE, amounts, RULES, MEASURES } from './food.js';
 
 const main = document.querySelector('main');
 const sheet = document.getElementById('sheet');
@@ -400,7 +400,7 @@ function renderFood() {
 const ingredientList = (ingredients) => `<ul class="ingredients">${ingredients.map((x) => {
   const [, , product, shop] = PRODUCTS[x.product];
   return `<li><b>${cap(x.text)}</b>${x.eye ? ` · ${x.eye}` : ''}${x.training ? ' (solo si hubo entreno)' : ''}
-    <small>${product}${shop ? ' · ' + shop : ''}</small></li>`;
+    <small>${product ? product + (shop ? ' · ' + shop : '') : BUTCHER}</small></li>`;
 }).join('')}</ul>`;
 
 function menuTab() {
@@ -478,14 +478,15 @@ const quantity = (n, unit) => {
 };
 
 function shopTab() {
-  const items = Object.keys(PRODUCTS);
-  const groups = [...new Set(Object.values(PRODUCTS).map((p) => p[0]))];
+  const items = Object.keys(PRODUCTS).filter((i) => PRODUCTS[i][0] !== BUTCHER); // la lista del súper
+  const groups = [...new Set(items.map((i) => PRODUCTS[i][0]))];
+  const meat = Object.keys(PRODUCTS).filter((i) => PRODUCTS[i][0] === BUTCHER);
   const checked = items.filter((i) => store.get(shopId(i))?.checked).length;
   const { total, meals } = needed();
   const row = (item) => {
     const [, unit, product, shop, price] = PRODUCTS[item];
     return `<label class="check"><input type="checkbox" data-shop="${shopId(item)}" ${store.get(shopId(item))?.checked ? 'checked' : ''}>
-      <span>${product}<small>${[shop, price].filter(Boolean).join(' · ') || 'Sin tienda ni precio'}</small></span>
+      <span>${product}<small>${[shop, price].filter(Boolean).join(' · ')}</small></span>
       ${total[item] ? `<b class="qty">${quantity(total[item], unit)}</b>` : ''}</label>`;
   };
   return `
@@ -495,7 +496,11 @@ function shopTab() {
       : 'Elige las comidas de los próximos días en «Menú» y aquí saldrá cuánto comprar.'}</p>
     <p class="hint">Precios por envase del ${PRICES_DATE}; pueden variar.</p>
     <div class="grid">${groups.map((group) => `<section><h2>${group}</h2>${items.filter((i) => PRODUCTS[i][0] === group).map(row).join('')}</section>`).join('')}</div>
-    ${checked ? '<button class="secondary" data-act="clearshop">Desmarcar todo</button>' : ''}`;
+    ${checked ? '<button class="secondary" data-act="clearshop">Desmarcar todo</button>' : ''}
+    <section class="butcher">
+      ${heading('info', BUTCHER, 'Aparte del súper')}
+      <ul>${meat.map((item) => `<li><span>${item}</span><b class="qty">${total[item] ? quantity(total[item], 'g') : '—'}</b></li>`).join('')}</ul>
+    </section>`;
 }
 
 // ---------------- PROGRESO ----------------

@@ -1,6 +1,6 @@
 // Permite usar la app sin conexión. Con internet siempre coge la versión más nueva;
 // sin internet usa la copia guardada. Si añades un archivo nuevo, ponlo en la lista y sube el número de CACHE.
-const CACHE = 'marea-v4';
+const CACHE = 'marea-v5';
 const FILES = [
   './', 'index.html', 'styles.css', 'app.js', 'logic.js', 'store.js', 'ui-icons.js', 'exercises.js', 'food.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
