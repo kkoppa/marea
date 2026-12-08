@@ -215,6 +215,10 @@ dd { margin: 0; color: var(--soft); }
 
 .amounts { margin-top: 6px; color: var(--soft); font-size: .88rem; }
 .option .grow small { margin-top: 2px; font-weight: 400; }
+.ingredients { margin-top: 10px; font-size: .88rem; }
+.ingredients li { padding: 8px 0 0; border-top: 1px solid var(--line); margin-top: 8px; }
+.ingredients small, .check small { display: block; line-height: 1.35; }
+.check > span { min-width: 0; line-height: 1.35; padding: 8px 0; }
 .qty { margin-left: auto; white-space: nowrap; font-size: .85rem; color: var(--sea); }
 .water { display: flex; gap: 8px; }
 .water .secondary { width: 64px; flex: none; }
