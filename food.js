@@ -2,7 +2,7 @@
 // El primer texto de cada opción es su código: no lo cambies (si lo cambias, los días ya apuntados
 // dejan de reconocerlo). Cantidades: peso en crudo (las legumbres, secas), aproximado.
 
-export const NOT_LISTED = 'Fuera de la lista'; // carne y suplementos: no salen en la compra
+export const NOT_LISTED = 'Fuera de la lista'; // carne, pan de barra y suplementos: no salen en la compra
 
 // ---- TEMPORAL: cuando se te acabe algo, cambia su true por false ----
 // batido: la opción "Batido de crema de arroz" (crema de arroz y proteína HSN)
@@ -15,8 +15,8 @@ export const SUPPLEMENTS = { batido: true, creatina: true };
 export const PRODUCTS = {
   'Crema de arroz': [NOT_LISTED, 'g'],
   'Proteína': [NOT_LISTED, 'g'],
-  'Pan (mejor integral)': ['Pan, pasta y cereales', 'g', 'Pan integral'],
-  'Pan de molde': ['Pan, pasta y cereales', 'g', 'Pan de molde integral'],
+  'Pan': [NOT_LISTED, 'g'],
+  'Pan de molde': ['Pan, pasta y cereales', 'g', 'Pan de molde'],
   'Tortillas de wrap': ['Pan, pasta y cereales', '', 'Tortillas de trigo'],
   'Avena': ['Pan, pasta y cereales', 'g', 'Harina de avena'],
   'Arroz': ['Pan, pasta y cereales', 'g', 'Arroz'],
@@ -62,8 +62,8 @@ const q = (product, amount, label, eye = '') => {
     : `${amount === 0.5 ? 'medio' : amount} ${label}`;
   return { product, amount, eye, text };
 };
-const PAN = 'Pan (mejor integral)';
-const pan = (g) => q(PAN, g, 'pan integral', { 60: 'tres cuartos de palmo', 80: 'un trozo de un palmo' }[g]);
+const PAN = 'Pan';
+const pan = (g) => q(PAN, g, 'pan', { 60: 'tres cuartos de palmo', 80: 'un trozo de un palmo' }[g]);
 const aceite = (g = 10) => q('Aceite de oliva', g, 'aceite', { 5: '1 cucharadita', 10: '1 cucharada' }[g]);
 const queso = (g) => q('Queso', g, 'queso', { 20: '1 loncha', 30: '1-2 lonchas' }[g]);
 const huevos = (n) => q('Huevos', n, n > 1 ? 'huevos' : 'huevo');
@@ -136,7 +136,7 @@ export const MEALS = [
   { id: 'cena', name: 'Cena', icon: 'moon', hint: 'Algo con proteína.', options: [
     ['n-tortilla', 'Tortilla francesa con jamón y pan', [huevos(3), taquitos(40), pan(60)]],
     ['n-patatas', 'Tortilla de patatas pequeña', [huevos(2), patata(150), aceite(5)]],
-    ['n-mixto', 'Sándwich mixto con huevo', [q('Pan de molde', 80, 'pan de molde integral', '3 rebanadas'), jamon(40), queso(30), huevos(1)]],
+    ['n-mixto', 'Sándwich mixto con huevo', [q('Pan de molde', 80, 'pan de molde', '3 rebanadas'), jamon(40), queso(30), huevos(1)]],
     ['n-wrap', 'Wrap de pollo', [tortillas, pollo(150), queso(30), tomate(30)]],
     ['n-hamburguesa', 'Hamburguesa casera', [ternera(150), pan(80), queso(20),
       { ...huevos(1), text: '1 huevo (o bacon, no los dos)' }]],
@@ -172,7 +172,7 @@ export const RULES = [
   'Legumbres al menos 2 veces por semana: aportan fibra.',
   'Pescado 2 veces por semana.',
   'Ñoquis, como mucho 1 vez por semana.',
-  'Agua como bebida. El pan, integral.',
+  'Agua como bebida.',
   'Un capricho el fin de semana no estropea nada.',
 ];
 
