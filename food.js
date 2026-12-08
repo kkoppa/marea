@@ -2,59 +2,55 @@
 // El primer texto de cada opción es su código: no lo cambies (si lo cambias, los días ya apuntados
 // dejan de reconocerlo). Cantidades: peso en crudo (las legumbres, secas), aproximado.
 
-export const PRICES_DATE = '8 de diciembre de 2026';
-const M = 'Mercadona';
-export const BUTCHER = 'Carnicería';
-export const AT_HOME = 'Ya en casa'; // lo que no se compra
+export const NOT_LISTED = 'Fuera de la lista'; // carne y suplementos: no salen en la compra
 
 // ---- TEMPORAL: cuando se te acabe algo, cambia su true por false ----
 // batido: la opción "Batido de crema de arroz" (crema de arroz y proteína HSN)
 // creatina: la casilla diaria de "Hoy"
 export const SUPPLEMENTS = { batido: true, creatina: true };
 
-// Cada línea de la compra: [grupo, unidad, producto, tienda, precio]
+// Cada línea: [grupo, unidad, nombre en la lista de la compra]
 // Unidad: 'g', 'ml', 'cdta' (cucharaditas), '' (por piezas) o '-' (sin cantidad).
-// Sin tienda: producto genérico, aún sin verificar.
 // No cambies el nombre de la izquierda: con él se recuerda lo que tienes marcado.
 export const PRODUCTS = {
-  'Crema de arroz': [AT_HOME, 'g', 'Crema de arroz HSN (temporal)'],
-  'Proteína': [AT_HOME, 'g', 'Proteína HSN (temporal)'],
-  'Pan (mejor integral)': ['Pan, pasta y cereales', 'g', 'Pan integral de trigo 100% 650 g', M, '1,85 €'],
-  'Pan de molde': ['Pan, pasta y cereales', 'g', 'Pan de molde 100% integral familiar Hacendado 820 g', M, '1,15 €'],
-  'Tortillas de wrap': ['Pan, pasta y cereales', '', 'Tortillas de trigo Hacendado 360 g', M, '1,15 €'],
-  'Avena': ['Pan, pasta y cereales', 'g', 'Avena molida (harina) Hacendado 500 g', M, '1,15 €'],
-  'Arroz': ['Pan, pasta y cereales', 'g', 'Arroz redondo Hacendado 1 kg', M, '1,15 €'],
-  'Macarrones': ['Pan, pasta y cereales', 'g', 'Macarrón Hacendado 1 kg', M, '1,20 €'],
+  'Crema de arroz': [NOT_LISTED, 'g'],
+  'Proteína': [NOT_LISTED, 'g'],
+  'Pan (mejor integral)': ['Pan, pasta y cereales', 'g', 'Pan integral'],
+  'Pan de molde': ['Pan, pasta y cereales', 'g', 'Pan de molde integral'],
+  'Tortillas de wrap': ['Pan, pasta y cereales', '', 'Tortillas de trigo'],
+  'Avena': ['Pan, pasta y cereales', 'g', 'Harina de avena'],
+  'Arroz': ['Pan, pasta y cereales', 'g', 'Arroz'],
+  'Macarrones': ['Pan, pasta y cereales', 'g', 'Macarrones'],
   'Ñoquis': ['Pan, pasta y cereales', 'g', 'Ñoquis'],
-  'Galletas': ['Pan, pasta y cereales', 'g', 'Galletas María Hacendado 800 g', M, '1,35 €'],
+  'Galletas': ['Pan, pasta y cereales', 'g', 'Galletas María'],
   'Pan rallado': ['Pan, pasta y cereales', 'g', 'Pan rallado'],
-  'Pollo': [BUTCHER, 'g'],
-  'Lomo': [BUTCHER, 'g'],
-  'Ternera picada': [BUTCHER, 'g'],
-  'Jamón': ['Carne y pescado', 'g', 'Jamón serrano Incarlopsa en lonchas 240 g', M, '3,95 €'],
-  'Taquitos de jamón': ['Carne y pescado', 'g', 'Taquitos de jamón', M],
-  'Bacon': ['Carne y pescado', 'g', 'Bacon en taquitos'],
-  'Pavo': ['Carne y pescado', 'g', 'Pechuga de pavo 92% Hacendado en lonchas 200 g', M, '2,85 €'],
-  'Merluza (congelada sale barata)': ['Carne y pescado', 'g', 'Filetes de merluza del Cabo sin piel Hacendado, unos 600 g', M, '5,15 €'],
-  'Salmón': ['Carne y pescado', 'g', 'Medallones de salmón Hacendado 250 g', M, '3,95 €'],
-  'Leche': ['Lácteos y huevos', 'ml', 'Leche Hacendado entera o semidesnatada 1 L (la que haya en casa)', M, '0,96 € o 0,83 €'],
-  'Yogur natural': ['Lácteos y huevos', 'g', 'Yogur griego natural Hacendado 750 g', M, '1,45 €'],
-  'Queso': ['Lácteos y huevos', 'g', 'Queso en lonchas cremoso light Hacendado 300 g', M, '2,90 €'],
+  'Pollo': [NOT_LISTED, 'g'],
+  'Lomo': [NOT_LISTED, 'g'],
+  'Ternera picada': [NOT_LISTED, 'g'],
+  'Jamón': ['Embutido y pescado', 'g', 'Jamón serrano en lonchas'],
+  'Taquitos de jamón': ['Embutido y pescado', 'g', 'Taquitos de jamón'],
+  'Bacon': ['Embutido y pescado', 'g', 'Bacon en taquitos'],
+  'Pavo': ['Embutido y pescado', 'g', 'Pechuga de pavo en lonchas'],
+  'Merluza (congelada sale barata)': ['Embutido y pescado', 'g', 'Merluza congelada'],
+  'Salmón': ['Embutido y pescado', 'g', 'Medallones de salmón'],
+  'Leche': ['Lácteos y huevos', 'ml', 'Leche'],
+  'Yogur natural': ['Lácteos y huevos', 'g', 'Yogur griego natural'],
+  'Queso': ['Lácteos y huevos', 'g', 'Queso en lonchas light'],
   'Queso rallado': ['Lácteos y huevos', 'g', 'Queso rallado'],
   'Mozzarella': ['Lácteos y huevos', 'g', 'Mozzarella rallada'],
   'Nata ligera': ['Lácteos y huevos', 'ml', 'Nata ligera para cocinar'],
-  'Huevos': ['Lácteos y huevos', '', 'Huevos medianos M, 12 unidades', M, '2,85 €'],
-  'Patatas': ['Fruta y verdura', 'g', 'Patatas 3 kg', M, '4,20 €'],
+  'Huevos': ['Lácteos y huevos', '', 'Huevos'],
+  'Patatas': ['Patatas', 'g', 'Patatas'],
   'Lentejas': ['Despensa', 'g', 'Lentejas secas'],
   'Garbanzos': ['Despensa', 'g', 'Garbanzos secos'],
-  'Tomate frito': ['Despensa', 'g', 'Tomate frito sin azúcares añadidos Hacendado 560 g', M, '1,10 €'],
-  'Aceite de oliva': ['Despensa', 'g', 'Aceite de oliva virgen extra Hacendado 1 L', M, '4,00 €'],
-  'Curry': ['Despensa', 'cdta', 'Curry en polvo'],
-  'Especias': ['Despensa', '-', 'Especias: pimentón, ajo en polvo, comino y sal'],
-  'Anacardos': ['Despensa', 'g', 'Anacardo tostado 0% sal Hacendado 200 g', M, '2,70 €'],
-  'Crema de cacahuete': ['Despensa', 'g', 'Crema de cacahuete 100% Hacendado 500 g', M, '2,65 €'],
-  'Cacao puro': ['Despensa', 'g', 'Cacao puro en polvo La Chocolatera 265 g', M, '4,40 €'],
-  'Miel': ['Despensa', 'g', 'Miel de flores Hacendado 500 g', M, '3,20 €'],
+  'Tomate frito': ['Despensa', 'g', 'Tomate frito sin azúcar añadido'],
+  'Aceite de oliva': ['Despensa', 'g', 'Aceite de oliva virgen extra'],
+  'Curry': ['Despensa', 'cdta', 'Curry'],
+  'Especias': ['Despensa', '-', 'Pimentón, comino, ajo en polvo y sal'],
+  'Anacardos': ['Despensa', 'g', 'Anacardos tostados sin sal'],
+  'Crema de cacahuete': ['Despensa', 'g', 'Crema de cacahuete 100%'],
+  'Cacao puro': ['Despensa', 'g', 'Cacao puro La Chocolatera'],
+  'Miel': ['Despensa', 'g', 'Miel'],
 };
 
 // Un ingrediente: línea de la compra, cantidad, cómo se escribe en el menú y medida a ojo (sin pesar).
@@ -67,7 +63,7 @@ const q = (product, amount, label, eye = '') => {
   return { product, amount, eye, text };
 };
 const PAN = 'Pan (mejor integral)';
-const pan = (g) => q(PAN, g, 'pan', { 60: 'tres cuartos de palmo', 80: 'un trozo de un palmo' }[g]);
+const pan = (g) => q(PAN, g, 'pan integral', { 60: 'tres cuartos de palmo', 80: 'un trozo de un palmo' }[g]);
 const aceite = (g = 10) => q('Aceite de oliva', g, 'aceite', { 5: '1 cucharadita', 10: '1 cucharada' }[g]);
 const queso = (g) => q('Queso', g, 'queso', { 20: '1 loncha', 30: '1-2 lonchas' }[g]);
 const huevos = (n) => q('Huevos', n, n > 1 ? 'huevos' : 'huevo');
@@ -123,7 +119,7 @@ export const MEALS = [
     ['c-cubana', 'Arroz a la cubana', [arroz(), huevos(2), tomate(80), aceite()]],
     ['c-delicias', 'Arroz tres delicias', [arroz(), huevos(2), taquitos(60), aceite()]],
     ['c-patatas', 'Tortilla de patatas grande', [huevos(3), patata(250), aceite()]],
-    ['c-noquis', 'Ñoquis con nata y bacon (1 vez por semana como mucho)', [q('Ñoquis', 200, 'ñoquis', 'un bol'), nata(80), q('Bacon', 50, 'bacon en taquitos', 'un puñado'), queso(20)]],
+    ['c-noquis', 'Ñoquis con nata y bacon', [q('Ñoquis', 200, 'ñoquis', 'un bol'), nata(80), q('Bacon', 50, 'bacon en taquitos', 'un puñado'), queso(20)]],
     ['c-albondigas', 'Albóndigas con patatas', [ternera(180), huevos(0.5), panRallado(15), tomate(80), patata(250), aceite(5)]],
     ['c-nuggets', 'Nuggets caseros con patatas', [pollo(180, 'pechuga de pollo'), huevos(1), panRallado(30), q('Queso rallado', 20, 'queso rallado', 'un puñado pequeño'), patata(250), aceite(5)]],
     ['c-libre', 'Comida libre en familia', []],
@@ -140,7 +136,7 @@ export const MEALS = [
   { id: 'cena', name: 'Cena', icon: 'moon', hint: 'Algo con proteína.', options: [
     ['n-tortilla', 'Tortilla francesa con jamón y pan', [huevos(3), taquitos(40), pan(60)]],
     ['n-patatas', 'Tortilla de patatas pequeña', [huevos(2), patata(150), aceite(5)]],
-    ['n-mixto', 'Sándwich mixto con huevo', [q('Pan de molde', 80, 'pan de molde', '3 rebanadas'), jamon(40), queso(30), huevos(1)]],
+    ['n-mixto', 'Sándwich mixto con huevo', [q('Pan de molde', 80, 'pan de molde integral', '3 rebanadas'), jamon(40), queso(30), huevos(1)]],
     ['n-wrap', 'Wrap de pollo', [tortillas, pollo(150), queso(30), tomate(30)]],
     ['n-hamburguesa', 'Hamburguesa casera', [ternera(150), pan(80), queso(20),
       { ...huevos(1), text: '1 huevo (o bacon, no los dos)' }]],
@@ -150,55 +146,25 @@ export const MEALS = [
   ] },
 ];
 
-// Cómo se prepara cada plato.
-const PATATAS = 'Patatas: en dados, con 1 cucharadita de aceite, en la air fryer a 200 °C 18-20 minutos, agitando a mitad.';
+// Preparación en una línea. Los platos que solo se montan no la necesitan.
 export const PREP = {
-  'd-jamon': 'Abre el pan, pon el aceite y el jamón.',
-  'd-pavo': 'Abre el pan y pon el pavo y el queso. Caliente, si te apetece.',
-  'd-tortilla': 'Bate los huevos con una pizca de sal, cuaja la tortilla en la sartén y métela en el pan.',
-  'd-yogur': 'Yogur en un bol y los anacardos por encima.',
-  'd-batido': 'Todo a la batidora hasta que no queden grumos.',
+  'd-batido': 'Todo a la batidora.',
   'd-arroz': 'Todo a la batidora o a la coctelera.',
-  'c-pollo': 'Cuece el arroz en agua con sal (unos 18 minutos). Haz el pollo a la plancha con el aceite, sin nada rosa por dentro.',
-  'c-lomo': 'Cuece el arroz (unos 18 minutos). Haz el lomo a la plancha con el aceite.',
-  'c-macarrones': 'Cuece los macarrones lo que diga el paquete. Dora la ternera con el aceite hasta que no quede rosa, añade el tomate y mezcla.',
-  'c-salmon': `Salmón a la plancha con la mitad del aceite, unos 3-4 minutos por lado. ${PATATAS}`,
-  'c-curry': 'Dora el pollo en trozos con el aceite hasta que no quede rosa. Añade la nata y el curry y deja 5 minutos a fuego suave. Sirve con el arroz cocido.',
-  'c-lentejas': 'Lentejas secas lavadas, con la patata en trozos, agua que las cubra de sobra, pimentón, ajo en polvo y sal. Guisa unos 40 minutos a fuego suave. El pollo, en filete a la plancha aparte.',
-  'c-garbanzos': 'La noche antes, pon los garbanzos en remojo. Cuécelos hasta que estén tiernos (1 h 30 min a 2 h, o unos 30 min en olla rápida). Añade el arroz los últimos 18 minutos. El pollo, a la plancha aparte.',
-  'c-cubana': 'Cuece el arroz. Fríe los huevos y sirve con el tomate caliente por encima.',
-  'c-delicias': 'Cuece el arroz. Haz una tortilla con los huevos y trocéala. Saltea los taquitos con el aceite y mezcla todo.',
-  'c-patatas': 'Patatas en dados con la mitad del aceite, air fryer a 180 °C 15-18 minutos. Mézclalas con los huevos batidos y sal, y cuaja en la sartén por los dos lados con el resto del aceite.',
-  'c-noquis': 'Cuece los ñoquis. Dora el bacon en la sartén, añade la nata y el queso, y mezcla con los ñoquis cocidos.',
-  'c-albondigas': `Mezcla la ternera con el huevo, el pan rallado y sal, y forma bolas. Dóralas en la sartén, añade el tomate y deja 10-15 minutos tapadas, sin nada rosa dentro. ${PATATAS}`,
-  'c-nuggets': 'Trocea la pechuga, pásala por huevo batido y después por el pan rallado mezclado con el queso. Air fryer a 200 °C 10-12 minutos, girando a mitad, sin nada rosa dentro. Las patatas: 250 g en dados con el aceite, air fryer a 200 °C 18-20 minutos, agitando a mitad.',
-  'c-libre': 'Lo que se coma en casa, sin pesar.',
-  'm-galletas': 'Leche con el cacao y las galletas aparte.',
-  'm-yogur': 'Yogur en un bol con la miel.',
-  'm-sandwich': 'Pan con el pavo y el queso.',
-  'm-frutos': 'Sin preparación.',
-  'm-crema': 'Unta la crema de cacahuete en el pan y añade la miel.',
+  'c-curry': 'Pollo en la sartén y añadir la nata y el curry.',
+  'c-lentejas': 'Lentejas guisadas con la patata, unos 40 min; el pollo aparte.',
+  'c-garbanzos': 'Garbanzos en remojo la noche antes; el pollo aparte.',
+  'c-salmon': 'Salmón a la plancha.',
+  'c-delicias': 'Los huevos en tortilla troceada, todo salteado con el arroz.',
+  'c-patatas': 'Patata en la air fryer (180 °C, 15-18 min) y cuajar en la sartén.',
+  'c-noquis': 'Dorar el bacon, añadir nata y queso, y mezclar con los ñoquis. 1 vez por semana como mucho.',
+  'c-albondigas': 'Bolas con la carne, el huevo y el pan rallado; hacer en la sartén con el tomate.',
+  'c-nuggets': 'Rebozar y a la air fryer (200 °C, 10-12 min), sin nada rosa dentro.',
   'm-arroz': 'Todo a la batidora o a la coctelera.',
-  'n-tortilla': 'Bate los huevos, añade los taquitos y cuaja en la sartén con unas gotas de aceite. Con el pan.',
-  'n-patatas': 'Patatas en dados con el aceite, air fryer a 180 °C 15-18 minutos. Mézclalas con los huevos batidos y sal, y cuaja en la sartén por los dos lados.',
-  'n-mixto': 'Monta el sándwich con el jamón y el queso y tuéstalo. El huevo, a la plancha encima o dentro.',
-  'n-wrap': 'Haz el pollo en tiras a la plancha. Rellena las tortillas con el pollo, el queso y el tomate, y enrolla.',
-  'n-hamburguesa': 'Forma la hamburguesa y hazla a la plancha hasta que no quede rosa. Pon el queso encima y añade huevo o bacon. Al pan.',
-  'n-merluza': `Merluza a la plancha o en la air fryer (puede ser empanada). ${PATATAS}`,
-  'n-fajitas': 'Mezcla el pollo en tiras con el aceite y las especias y hazlo hasta que no quede rosa. Rellena las tortitas con el pollo, el queso y el tomate, y pásalas por la air fryer a 180 °C 3-4 minutos.',
-  'n-pizza': 'Sobre cada tortilla: tomate, mozzarella y taquitos. Air fryer a 180 °C 5-7 minutos, de una en una.',
+  'n-patatas': 'Patata en la air fryer (180 °C, 15-18 min) y cuajar en la sartén.',
+  'n-merluza': 'A la plancha o en la air fryer; puede ser empanada.',
+  'n-fajitas': 'Pollo con las especias y un golpe de air fryer (180 °C, 3-4 min).',
+  'n-pizza': 'En la air fryer (180 °C, 5-7 min).',
 };
-
-// Semana tipo: [día, comida, cena]
-export const WEEK = [
-  ['Lunes', 'c-lentejas', 'n-tortilla'],
-  ['Martes', 'c-pollo', 'n-merluza'],
-  ['Miércoles', 'c-macarrones', 'n-mixto'],
-  ['Jueves', 'c-garbanzos', 'n-fajitas'],
-  ['Viernes', 'c-salmon', 'n-hamburguesa'],
-  ['Sábado', 'c-cubana', 'n-pizza'],
-  ['Domingo', 'c-libre', 'n-patatas'],
-];
 
 export const amounts = (ingredients) => ingredients.map((i) => i.text).join(' · ');
 
@@ -206,7 +172,7 @@ export const RULES = [
   'Legumbres al menos 2 veces por semana: aportan fibra.',
   'Pescado 2 veces por semana.',
   'Ñoquis, como mucho 1 vez por semana.',
-  'Agua como bebida. Pan integral si te vale.',
+  'Agua como bebida. El pan, integral.',
   'Un capricho el fin de semana no estropea nada.',
 ];
 

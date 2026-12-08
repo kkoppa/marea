@@ -3,7 +3,7 @@ import { iso, toDate, addDays, isMonday, monday, stepGoal, routinePlan, totalRep
 import * as store from './store.js';
 import { icon } from './ui-icons.js';
 import { EXERCISES, WARMUP, STRETCHES, cardioSteps, TEST_FIELDS, TEST_EVERY_DAYS } from './exercises.js';
-import { MEALS, PRODUCTS, BUTCHER, AT_HOME, SUPPLEMENTS, available, PRICES_DATE, amounts, PREP, WEEK, RULES, MEASURES } from './food.js';
+import { MEALS, PRODUCTS, NOT_LISTED, SUPPLEMENTS, available, amounts, PREP, RULES, MEASURES } from './food.js';
 import { POOL_SAFETY, POOL_BAG, POOL_TECHNIQUE, POOL_SESSIONS, SWIM_FIELDS, ROUTES, ROUTE_TIPS, TIPS, GOAL_FIELDS } from './plan.js';
 
 const main = document.querySelector('main');
@@ -463,14 +463,9 @@ function renderFood() {
   main.innerHTML = title('Comida', 'Sin contar calorías') + tabs + (foodTab === 'menu' ? menuTab() : shopTab());
 }
 
-// Cada ingrediente con sus gramos, la medida sin pesar y el producto exacto.
-const ingredientList = (ingredients) => `<ul class="ingredients">${ingredients.map((x) => {
-  const [, , product, shop] = PRODUCTS[x.product];
-  return `<li><b>${cap(x.text)}</b>${x.eye ? ` · ${x.eye}` : ''}
-    <small>${product ? [product, shop].filter(Boolean).join(' · ') : BUTCHER}</small></li>`;
-}).join('')}</ul>`;
-
-const mealName = (slot, id) => mealOption(MEALS.find((m) => m.id === slot), id)[1];
+// Cada ingrediente con sus gramos y la medida sin pesar.
+const ingredientList = (ingredients) => `<ul class="ingredients">${ingredients.map((x) =>
+  `<li><b>${cap(x.text)}</b>${x.eye ? ` · ${x.eye}` : ''}</li>`).join('')}</ul>`;
 
 function menuTab() {
   const d = dayData(foodDay);
@@ -495,9 +490,7 @@ function menuTab() {
         <button class="${o ? 'secondary' : 'primary'}" data-meal="${m.id}" data-date="${foodDay}">${o ? icon('refresh') + ' Cambiar' : icon('plus') + ` Elegir entre ${available(m).length}`}</button>
       </section>`;
     }).join('')}</div>
-    <p class="hint">Cantidades aproximadas, en crudo (las legumbres, secas). Las medidas a ojo son orientativas.</p>
-    <section>${heading('utensils', 'Semana tipo', 'Comida y cena')}
-      <dl>${WEEK.map(([name, lunch, dinner]) => `<dt>${name}</dt><dd>${mealName('comida', lunch)} / ${mealName('cena', dinner)}</dd>`).join('')}</dl></section>
+    <p class="hint">Cantidades aproximadas, en crudo (las legumbres, secas). Las medidas a ojo son orientativas. Las patatas, en la air fryer.</p>
     <div class="grid">
       <section>
         ${heading('chart', 'Esa semana')}
@@ -546,16 +539,15 @@ const quantity = (n, unit) => {
 };
 
 function shopTab() {
-  // la lista del súper: sin carnicería ni lo que ya tienes en casa
-  const items = Object.keys(PRODUCTS).filter((i) => ![BUTCHER, AT_HOME].includes(PRODUCTS[i][0]));
+  // la lista del súper: sin carne ni suplementos
+  const items = Object.keys(PRODUCTS).filter((i) => PRODUCTS[i][0] !== NOT_LISTED);
   const groups = [...new Set(items.map((i) => PRODUCTS[i][0]))];
-  const meat = Object.keys(PRODUCTS).filter((i) => PRODUCTS[i][0] === BUTCHER);
   const checked = items.filter((i) => store.get(shopId(i))?.checked).length;
   const { total, meals } = needed();
   const row = (item) => {
-    const [, unit, product, shop, price] = PRODUCTS[item];
+    const [, unit, name] = PRODUCTS[item];
     return `<label class="check"><input type="checkbox" data-shop="${shopId(item)}" ${store.get(shopId(item))?.checked ? 'checked' : ''}>
-      <span>${product}<small>${[shop, price].filter(Boolean).join(' · ') || 'Cualquier marca'}</small></span>
+      <span>${name}</span>
       ${total[item] ? `<b class="qty">${quantity(total[item], unit)}</b>` : ''}</label>`;
   };
   return `
@@ -563,13 +555,8 @@ function shopTab() {
     <p class="hint">${meals
       ? `Cantidades para las ${meals} comidas elegidas de hoy al ${fmt(addDays(iso(), 6))}, en crudo y aproximadas. No descuenta lo que ya tengas en casa.`
       : 'Elige las comidas de los próximos días en «Menú» y aquí saldrá cuánto comprar.'}</p>
-    <p class="hint">Precios por envase del ${PRICES_DATE}; pueden variar.</p>
     <div class="grid">${groups.map((group) => `<section><h2>${group}</h2>${items.filter((i) => PRODUCTS[i][0] === group).map(row).join('')}</section>`).join('')}</div>
-    ${checked ? '<button class="secondary" data-act="clearshop">Desmarcar todo</button>' : ''}
-    <section class="butcher">
-      ${heading('info', BUTCHER, 'Aparte del súper')}
-      <ul>${meat.map((item) => `<li><span>${item}</span><b class="qty">${total[item] ? quantity(total[item], 'g') : '—'}</b></li>`).join('')}</ul>
-    </section>`;
+    ${checked ? '<button class="secondary" data-act="clearshop">Desmarcar todo</button>' : ''}`;
 }
 
 // ---------------- PROGRESO ----------------
